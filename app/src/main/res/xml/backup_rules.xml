@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    QarzBook keeps every financial record on the device only.
+
+    Cloud backup is switched off in the manifest (android:allowBackup="false"), so the database,
+    the preferences and the exported files never leave the device automatically. The rules below
+    additionally exclude every domain for devices or vendors that ignore the manifest flag.
+-->
+<full-backup-content>
+    <exclude
+        domain="database"
+        path="." />
+    <exclude
+        domain="sharedpref"
+        path="." />
+    <exclude
+        domain="file"
+        path="." />
+    <exclude
+        domain="external"
+        path="." />
+</full-backup-content>

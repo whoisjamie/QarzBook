@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QarzBook</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_debts">Debts</string>
+    <string name="nav_people">People</string>
+    <string name="nav_insights">Insights</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="common_save">Save</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_close">Close</string>
+    <string name="common_confirm">Confirm</string>
+    <string name="common_back">Back</string>
+    <string name="common_loading">Loading…</string>
+    <string name="common_search">Search</string>
+    <string name="common_more">More</string>
+    <string name="common_change">Change</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">Welcome to QarzBook</string>
+    <string name="onboarding_welcome_body">See who owes you money and who you owe – accurate balances at every moment.</string>
+    <string name="onboarding_offline_title">Everything stays on this phone</string>
+    <string name="onboarding_offline_body">No account, no server, no internet. Your financial data never leaves the device.</string>
+    <string name="onboarding_simple_title">Simple and transparent</string>
+    <string name="onboarding_simple_body">Add a debt, record repayments, and the remaining amount is always calculated for you.</string>
+    <string name="onboarding_setup_title">Set up the app</string>
+    <string name="onboarding_setup_body">Choose your language, default currency and theme. You can change all of them later in the settings.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
+
+    <!-- Theme and language -->
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language_english">English</string>
+    <string name="language_uzbek">Oʻzbekcha (Latin)</string>
+
+    <!-- Currency -->
+    <string name="currency_uzs">soʻm</string>
+    <string name="currency_usd">$</string>
+    <string name="currency_eur">€</string>
+
+    <!-- Home -->
+    <string name="home_title">Home</string>
+    <string name="home_receivable">To receive</string>
+    <string name="home_payable">To pay</string>
+    <string name="home_net">Net</string>
+    <string name="home_other_currencies">Other currencies</string>
+    <string name="home_recent_debts">Recent debts</string>
+    <string name="home_upcoming">Due soon</string>
+    <string name="home_overdue">Overdue</string>
+    <string name="home_no_debts_title">No debts yet</string>
+    <string name="home_no_debts_body">Add your first debt to start tracking who owes you money.</string>
+    <string name="home_view_all">View all</string>
+    <string name="home_count_active">Active</string>
+    <string name="home_count_overdue">Overdue</string>
+    <string name="home_count_settled">Settled</string>
+
+    <!-- Home quick actions -->
+    <string name="home_quick_lend">Lend Money</string>
+    <string name="home_quick_borrow">Borrow Money</string>
+
+    <!-- Debts -->
+    <string name="debts_title">Debts</string>
+    <string name="debts_tab_all">All</string>
+    <string name="debts_tab_lent">Lent</string>
+    <string name="debts_tab_borrowed">Borrowed</string>
+    <string name="debts_search_hint">Search by name or note</string>
+    <string name="debts_sort">Sort</string>
+    <string name="debts_sort_due">Due date</string>
+    <string name="debts_sort_amount">Amount</string>
+    <string name="debts_sort_recent">Most recent</string>
+    <string name="debts_empty_title">No debts here yet</string>
+    <string name="debts_empty_body">Debts you add will be listed here with their remaining amount.</string>
+    <string name="debts_no_results_title">Nothing found</string>
+    <string name="debts_no_results_body">Try a different search term or filter.</string>
+    <string name="debts_add">Add debt</string>
+
+    <!-- Debt -->
+    <string name="debt_direction_lent">I lent</string>
+    <string name="debt_direction_borrowed">I borrowed</string>
+    <string name="debt_status_active">Active</string>
+    <string name="debt_status_overdue">Overdue</string>
+    <string name="debt_status_settled">Settled</string>
+    <string name="debt_status_due_soon">Due soon</string>
+    <string name="debt_outstanding">Remaining</string>
+    <string name="debt_original">Original amount</string>
+    <string name="debt_repaid">Repaid</string>
+    <string name="debt_repaid_progress">%1$d%% repaid</string>
+    <string name="debt_repaid_count">%1$d payments</string>
+    <string name="debt_due_date">Due date</string>
+    <string name="debt_no_due_date">No due date</string>
+    <string name="debt_created_on">Created on %1$s</string>
+    <string name="debt_note">Note</string>
+    <string name="debt_form_title_new">New debt</string>
+    <string name="debt_form_title_edit">Edit debt</string>
+    <string name="debt_direction_label">Direction</string>
+    <string name="debt_amount_label">Amount</string>
+    <string name="debt_currency_label">Currency</string>
+    <string name="debt_person_label">Person</string>
+    <string name="debt_due_date_label">Due date (optional)</string>
+    <string name="debt_note_label">Note (optional)</string>
+    <string name="debt_select_person">Select a person</string>
+    <string name="debt_new_person">New person</string>
+    <string name="debt_delete_title">Delete this debt?</string>
+    <string name="debt_delete_body">The debt and its full payment history will be removed permanently.</string>
+    <string name="debt_due_days_overdue">%1$d days overdue</string>
+    <string name="debt_due_days_left">Due in %1$d days</string>
+    <string name="debt_due_today">Due today</string>
+
+    <!-- Repayments -->
+    <string name="repayment_title">Record repayment</string>
+    <string name="repayment_amount">Amount</string>
+    <string name="repayment_date">Date</string>
+    <string name="repayment_note">Note (optional)</string>
+    <string name="repayment_pay_full">Pay the full remaining amount</string>
+    <string name="repayment_submit">Record repayment</string>
+    <string name="repayment_settle">Mark as settled</string>
+    <string name="repayment_settled_title">Debt settled</string>
+    <string name="repayment_settled_body">The remaining amount was recorded as a payment.</string>
+    <string name="repayment_history">Payment history</string>
+    <string name="repayment_no_history">No payments recorded yet</string>
+    <string name="repayment_delete_title">Remove this payment?</string>
+    <string name="repayment_delete_body">The remaining amount of the debt will change.</string>
+    <string name="repayment_remaining">Remaining %1$s</string>
+
+    <!-- People -->
+    <string name="people_title">People</string>
+    <string name="people_filter_all">All</string>
+    <string name="people_filter_debtors">Debtors</string>
+    <string name="people_filter_creditors">Creditors</string>
+    <string name="people_search_hint">Search people</string>
+    <string name="people_add">Add person</string>
+    <string name="people_empty_title">No people yet</string>
+    <string name="people_empty_body">Add the people you lend money to or borrow money from.</string>
+    <string name="people_no_results_title">Nobody found</string>
+    <string name="people_no_results_body">Try a different name.</string>
+    <string name="person_name">Name</string>
+    <string name="person_phone">Phone (optional)</string>
+    <string name="person_note">Note (optional)</string>
+    <string name="person_form_title_new">New person</string>
+    <string name="person_form_title_edit">Edit person</string>
+    <string name="person_delete_title">Delete %1$s?</string>
+    <string name="person_delete_body">The person and all their debts will be removed permanently.</string>
+    <string name="person_debts">Debts</string>
+    <string name="person_totals">Totals</string>
+    <string name="person_lent">Lent</string>
+    <string name="person_borrowed">Borrowed</string>
+    <string name="person_outstanding">Remaining</string>
+    <string name="person_no_debts">No debts with this person yet</string>
+
+    <!-- Insights -->
+    <string name="insights_title">Insights</string>
+    <string name="insights_receivable">Receivable</string>
+    <string name="insights_payable">Payable</string>
+    <string name="insights_net">Net position</string>
+    <string name="insights_net_position">Net Capital Balance</string>
+    <string name="insights_net_subtitle">Liquid balance after net debt offset</string>
+    <string name="insights_repaid">Repaid</string>
+    <string name="insights_repaid_this_month">%1$s repaid this month</string>
+    <string name="insights_counts">Counts</string>
+    <string name="insights_overdue_count">%1$d Overdue</string>
+    <string name="insights_activity">Activity</string>
+    <string name="insights_by_month">Repayments by month</string>
+    <string name="insights_chart_legend">Received / repaid per month</string>
+    <string name="insights_chart_max">Highest month: %1$s</string>
+    <string name="insights_top_contacts">Top outstanding contacts</string>
+    <string name="insights_asset_exposure">Asset Exposure Ratio</string>
+    <string name="insights_exposure_subtitle">Receivables vs. Payables allocation</string>
+    <string name="insights_ledger_health">Ledger Health Portfolio</string>
+    <string name="insights_health_score">80%% Healthy</string>
+    <string name="insights_active_debts">Active Debts</string>
+    <string name="insights_overdue">Overdue</string>
+    <string name="insights_settled">Settled</string>
+    <string name="insights_records_count">%1$d records</string>
+    <string name="insights_overdue_detail">%1$d debts past due</string>
+    <string name="insights_historical_count">Historical settled debts</string>
+    <string name="insights_receivable_subtitle">%1$d debts owed to you</string>
+    <string name="insights_payable_subtitle">%1$d debts you owe</string>
+    <string name="insights_owes_you">Owes you</string>
+    <string name="insights_upcoming_horizon">Upcoming Due Horizon</string>
+    <string name="insights_due_in">In %1$d days</string>
+    <string name="insights_on_device_analytics">100% On-Device Analytics</string>
+    <string name="insights_privacy_footer">All cashflow charts, debt coverage ratios, and counterparty metrics are computed locally on your device using encrypted SQL storage. No telemetry, third-party trackers, or cloud analytics are utilized.</string>
+    <string name="insights_overdue_alert">Overdue Debt Alert</string>
+    <string name="insights_no_data">Not enough data yet</string>
+    <string name="insights_no_data_body">Add debts and repayments to see your statistics here.</string>
+    <string name="insights_overdue_body">%1$d debt(s) past due</string>
+    <string name="insights_send_reminder">Send Reminder</string>
+    <string name="insights_recovery_velocity">Positive Recovery Velocity</string>
+    <string name="insights_recovery_body">%1$s recovered this month. Collection velocity increased compared to last period.</string>
+
+    <!-- Time Horizon -->
+    <string name="horizon_7_days">7 Days</string>
+    <string name="horizon_30_days">30 Days</string>
+    <string name="horizon_6_months">6 Months</string>
+    <string name="horizon_1_year">1 Year</string>
+
+    <!-- Activity -->
+    <string name="activity_title">Activity</string>
+    <string name="activity_empty_title">No activity yet</string>
+    <string name="activity_empty_body">Every change you make is listed here.</string>
+    <string name="activity_type_debt_created">Debt added</string>
+    <string name="activity_type_debt_updated">Debt updated</string>
+    <string name="activity_type_debt_deleted">Debt deleted</string>
+    <string name="activity_type_repayment_added">Payment recorded</string>
+    <string name="activity_type_repayment_deleted">Payment deleted</string>
+    <string name="activity_type_debt_settled">Debt settled</string>
+    <string name="activity_type_person_created">Person added</string>
+    <string name="activity_type_person_updated">Person updated</string>
+    <string name="activity_type_person_deleted">Person deleted</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_general">General</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_default_currency">Default currency</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_reminders_summary">Local notifications for debts that are due</string>
+    <string name="settings_reminder_time">Reminder time</string>
+    <string name="settings_due_soon">“Due soon” threshold</string>
+    <string name="settings_due_soon_value">%1$d days before the due date</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_export_csv">Export ledger as CSV</string>
+    <string name="settings_export_json">Export full backup</string>
+    <string name="settings_import_json">Import backup</string>
+    <string name="settings_data_summary">Exports contain your full ledger in plain text. They are not encrypted – store them somewhere safe.</string>
+    <string name="export_csv_success">The ledger was exported.</string>
+    <string name="export_backup_success">The backup was created.</string>
+    <string name="import_backup_success">Imported %1$d people, %2$d debts and %3$d payments.</string>
+    <string name="import_dialog_title">Import backup</string>
+    <string name="import_dialog_body">Choose how the backup should be imported. The file is checked before anything is changed.</string>
+    <string name="import_mode_append">Add to the current ledger</string>
+    <string name="import_mode_append_summary">The records of the backup are added to your existing data. Nothing is deleted.</string>
+    <string name="import_mode_replace">Replace all data</string>
+    <string name="import_mode_replace_summary">Everything on this device is deleted first and replaced by the backup. This cannot be undone.</string>
+    <string name="import_confirm">Import</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_body">QarzBook keeps everything on this device and never connects to the internet. Exported files are plain text and are not encrypted – store them somewhere safe.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_body">Offline debt ledger. Version %1$s</string>
+    <string name="settings_version">Version</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_reminders">Due date reminders</string>
+    <string name="notification_channel_description">Reminds you about debts that are due</string>
+    <string name="notification_permission_title">Allow notifications</string>
+    <string name="notification_permission_body">QarzBook needs the notification permission to remind you about debts that are due.</string>
+    <string name="notification_permission_denied">Notifications are blocked. Tracking still works, but no reminders are shown.</string>
+    <string name="notification_permission_open_settings">Open settings</string>
+    <string name="notification_title_due">Debts need your attention</string>
+    <plurals name="notification_body_due">
+        <item quantity="one">%1$d debt is due today or already overdue.</item>
+        <item quantity="other">%1$d debts are due today or already overdue.</item>
+    </plurals>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_not_found">This record no longer exists.</string>
+    <string name="error_person_has_debts">This person still has %1$d debt(s).</string>
+    <string name="error_amount_not_positive">Enter an amount greater than zero.</string>
+    <string name="error_amount_too_large">The amount is too large.</string>
+    <string name="error_too_many_decimals">This currency allows at most %1$d decimal place(s).</string>
+    <string name="error_not_a_number">Enter a valid number.</string>
+    <string name="error_repayment_exceeds">The amount is larger than the remaining balance.</string>
+    <string name="error_principal_below_repaid">The amount cannot be smaller than the amount already repaid.</string>
+    <string name="error_currency_change">The currency cannot be changed once a payment was recorded.</string>
+    <string name="error_due_before_creation">The due date cannot be earlier than the creation date.</string>
+    <string name="error_name_required">Enter a name.</string>
+    <string name="error_export_failed">The export could not be created.</string>
+    <string name="error_import_failed">The backup could not be imported. Your existing data was left unchanged.</string>
+    <string name="error_empty_input">This field cannot be empty.</string>
+
+    <!-- Plurals -->
+    <plurals name="plurals_debt_count">
+        <item quantity="one">%1$d debt</item>
+        <item quantity="other">%1$d debts</item>
+    </plurals>
+    <plurals name="plurals_days_overdue">
+        <item quantity="one">%1$d day overdue</item>
+        <item quantity="other">%1$d days overdue</item>
+    </plurals>
+</resources>

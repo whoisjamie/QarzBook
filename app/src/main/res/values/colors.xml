@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand colours of QarzBook. The Compose theme mirrors these values. -->
+    <color name="qarzbook_primary">#176B52</color>
+    <color name="qarzbook_background">#F8FAF9</color>
+    <color name="qarzbook_surface">#FFFFFF</color>
+    <color name="qarzbook_on_background">#101714</color>
+</resources>

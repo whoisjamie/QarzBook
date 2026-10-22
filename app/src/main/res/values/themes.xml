@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The activity draws everything with Compose, therefore the platform theme only provides the
+        window background and the transparent system bars required for edge to edge.
+    -->
+    <style name="Theme.QarzBook" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/qarzbook_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
