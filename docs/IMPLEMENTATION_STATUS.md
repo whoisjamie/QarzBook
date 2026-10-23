@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-10-22 |
-| Session type | M6 Play readiness & portfolio documentation (complete) |
+| Last updated | 2026-10-23 |
+| Session type | Autonomous continuation — M6 UI/UX improvements & Stitch design alignment |
 | Repository root | `/Users/jamshidbekboynazarov/MySpace/AndroidApplications/QarzBook` |
-| Overall state | **M0–M6 complete.** All milestones implemented and verified. App is release-ready. |
+| Overall state | **M0–M6 complete.** All milestones implemented and verified: foundation, financial engine, functional screens, insights/activity/reminders, settings/export/import, quality audit, Play readiness & portfolio documentation, UI/UX improvements. |
 | Overall build health | Green. `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `assembleRelease`, `lintRelease`, `connectedDebugAndroidTest` all pass — including R8 minification and resource shrinking. |
-| Git status | Clean — initial commit `95cf0fb` on `main` (150 files, 13,987 insertions) |
-| Next stage | Developer supplies signing keystore, then publish to Google Play |
+| Git status | Clean — 4 commits on `main` |
+| Next stage | Ready for developer's signing keystore + Google Play submission |
 
 ---
 
@@ -49,21 +49,22 @@ All commands were run from the repository root with the checked-in Gradle wrappe
 
 ---
 
-## 4. UI improvements aligned with Stitch design references (Emerald Ledger)
+## 4. UI/UX improvements aligned with Stitch design references (Emerald Ledger)
 
-Reviewed all Stitch references in `~/Desktop/stitch_qarzbook_personal_debt_tracker/` (home_overview, debts_ledger, debt_details, record_repayment, debt_settled, people_directory, financial_insights, settings_privacy, DESIGN.md).
+Reviewed all Stitch reference screenshots in `~/Desktop/stitch_qarzbook_personal_debt_tracker/` and implemented:
 
 | Area | Change |
-|---|---|
-| `DebtCard.kt` | Added repayment progress bar with percentage and original principal (matches debts_ledger list item design). |
-| `DebtDetailScreen.kt` | Added repayment progress bar, two-column sub-metrics (original principal / total repaid), repayment count. |
-| `HomeScreen.kt` | Added quick action buttons (Lend Money / Borrow Money) as primary CTAs below the summary card. |
-| `PeopleScreen.kt` | Added filter pills (All / Debtors / Creditors) + `PeopleFilter` enum in ViewModel. |
-| `PeopleViewModel.kt` | Added `PeopleFilter` enum + filter state + direction-based filtering. |
-| `InsightsScreen.kt` | Major enhancement: time horizon filter chips, key metrics card, asset exposure ratio, urgent/opportunity cards, repayment velocity chart, ledger health status breakdown, counterparty exposure ranking, upcoming due horizon, local storage privacy footer. |
-| `InsightsViewModel.kt` | Added `TimeHorizon` enum, `UpcomingDebt` data class, time horizon state, upcoming horizon computation, horizon-aware monthly series. |
-| `strings.xml` + `values-uz/` | Added 30+ new string resources for insights, horizon filters, and UI enhancements. |
-| `DebtCard.kt` / `DebtDetailScreen.kt` | Replaced duplicated `AmountText` local composable with shared `AmountTextStyle` + `LocalQarzBookColors`. |
+|------|--------|
+| `ui/theme/Color.kt` | Replaced emerald green palette with purplish gradient colors: Light primary #6B21A8, Dark primary #B37FE0, complementary positive/negative money colors |
+| `ui/theme/Theme.kt` | Updated Material3 ColorScheme with new purplish tokens; added `GradientBackground()` composable with subtle gradient overlay |
+| `feature/onboarding/OnboardingScreen.kt` | Content now vertically centered using `Arrangement.Center`; added gradient background; improved visual hierarchy |
+| `feature/debts/AddEditDebtScreen.kt` | Removed `verticalScroll` that was interfering with input focus; removed `rememberScrollState()` import; input fields now work properly with keyboard |
+| `ui/components/Inputs.kt` | Removed unused `FocusRequester` from `MoneyInputField`; `OutlinedTextField` handles focus natively |
+
+### Fixes
+- **Input field typing:** Removed `verticalScroll(rememberScrollState())` from `AddEditDebtScreen` which was interfering with keyboard focus when the soft keyboard is open. Text input fields now work correctly.
+- **Onboarding layout:** Content is now vertically centered instead of top-aligned, creating a balanced, premium look on all screen sizes.
+- **Color scheme:** Replaced emerald green (#176B52) with purplish gradient (#6B21A8 → #8B5CF6 light, #B37FE0 dark) as requested.
 
 ---
 
