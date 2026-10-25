@@ -17,7 +17,7 @@ import java.time.format.DateTimeParseException
 object LedgerBackupCodec {
 
     const val FORMAT = "qarzbook-backup"
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** Serializes [backup] into a pretty printed JSON document. */
     fun encode(backup: LedgerBackup, exportedAt: Long = System.currentTimeMillis()): String {
@@ -33,6 +33,9 @@ object LedgerBackupCodec {
                     put("name", person.name)
                     put("phone", person.phone ?: JSONObject.NULL)
                     put("note", person.note ?: JSONObject.NULL)
+                    put("id", person.id)
+                    put("createdAt", person.createdAt ?: JSONObject.NULL)
+                    put("updatedAt", person.updatedAt ?: JSONObject.NULL)
                 },
             )
         }
@@ -49,6 +52,9 @@ object LedgerBackupCodec {
                     put("createdOn", debt.createdOn.toString())
                     put("dueOn", debt.dueOn?.toString() ?: JSONObject.NULL)
                     put("note", debt.note ?: JSONObject.NULL)
+                    put("id", debt.id)
+                    put("createdAt", debt.createdAt ?: JSONObject.NULL)
+                    put("updatedAt", debt.updatedAt ?: JSONObject.NULL)
                 },
             )
         }
@@ -62,11 +68,24 @@ object LedgerBackupCodec {
                     put("amountMinor", repayment.amountMinor)
                     put("paidOn", repayment.paidOn.toString())
                     put("note", repayment.note ?: JSONObject.NULL)
+                    put("id", repayment.id)
+                    put("createdAt", repayment.createdAt ?: JSONObject.NULL)
+                    put("updatedAt", repayment.updatedAt ?: JSONObject.NULL)
                 },
             )
         }
         root.put("repayments", repayments)
 
+        root.put("includesHistory", backup.includesHistory)
+        root.put("activity", JSONArray().apply {
+            backup.activity.forEach { event -> put(JSONObject().apply {
+                put("id", event.id); put("type", event.type)
+                put("debtId", event.debtId ?: JSONObject.NULL); put("personId", event.personId ?: JSONObject.NULL)
+                put("personName", event.personName); put("direction", event.direction ?: JSONObject.NULL)
+                put("currencyCode", event.currencyCode ?: JSONObject.NULL); put("amountMinor", event.amountMinor ?: JSONObject.NULL)
+                put("note", event.note ?: JSONObject.NULL); put("occurredAt", event.occurredAt)
+            }) }
+        })
         return root.toString(2)
     }
 
@@ -86,12 +105,12 @@ object LedgerBackupCodec {
         if (format != FORMAT) {
             throw BackupFormatException("Unexpected backup format: $format")
         }
-        val version = root.optInt("version", 1)
-        if (version > VERSION) {
+        val version = root.exactLong("version")
+        if (version !in 1L..VERSION.toLong()) {
             throw BackupFormatException("Unsupported backup version: $version")
         }
 
-        val people = root.optJSONArray("people")?.let { array ->
+        val people = root.requiredArray("people").let { array ->
             (0 until array.length()).map { index ->
                 val item = array.optJSONObject(index)
                     ?: throw BackupFormatException("Damaged person entry")
@@ -100,44 +119,74 @@ object LedgerBackupCodec {
                         ?: throw BackupFormatException("A person without a name"),
                     phone = item.optNullableString("phone"),
                     note = item.optNullableString("note"),
+                    id = if (version >= 2) item.exactLong("id") else 0L,
+                    createdAt = if (version >= 2) item.nullableLong("createdAt") else null,
+                    updatedAt = if (version >= 2) item.nullableLong("updatedAt") else null,
                 )
             }
-        }.orEmpty()
+        }
 
-        val debts = root.optJSONArray("debts")?.let { array ->
+        val debts = root.requiredArray("debts").let { array ->
             (0 until array.length()).map { index ->
                 val item = array.optJSONObject(index)
                     ?: throw BackupFormatException("Damaged debt entry")
                 BackupDebt(
-                    personIndex = item.optInt("personIndex", -1),
+                    personIndex = item.exactIndex("personIndex"),
                     direction = item.optString("direction").toDirection()
                         ?: throw BackupFormatException("Unknown direction"),
                     currency = item.optString("currency").toCurrency()
                         ?: throw BackupFormatException("Unknown currency"),
-                    principalMinor = item.optLong("principalMinor", 0L),
+                    principalMinor = item.exactLong("principalMinor"),
                     createdOn = item.optString("createdOn").toLocalDate()
                         ?: throw BackupFormatException("Unknown creation date"),
-                    dueOn = item.optNullableString("dueOn")?.toLocalDate(),
+                    dueOn = item.optNullableString("dueOn")?.let { it.toLocalDate() ?: throw BackupFormatException("Invalid due date") },
                     note = item.optNullableString("note"),
+                    id = if (version >= 2) item.exactLong("id") else 0L,
+                    createdAt = if (version >= 2) item.nullableLong("createdAt") else null,
+                    updatedAt = if (version >= 2) item.nullableLong("updatedAt") else null,
                 )
             }
-        }.orEmpty()
+        }
 
-        val repayments = root.optJSONArray("repayments")?.let { array ->
+        val repayments = root.requiredArray("repayments").let { array ->
             (0 until array.length()).map { index ->
                 val item = array.optJSONObject(index)
                     ?: throw BackupFormatException("Damaged repayment entry")
                 BackupRepayment(
-                    debtIndex = item.optInt("debtIndex", -1),
-                    amountMinor = item.optLong("amountMinor", 0L),
+                    debtIndex = item.exactIndex("debtIndex"),
+                    amountMinor = item.exactLong("amountMinor"),
                     paidOn = item.optString("paidOn").toLocalDate()
                         ?: throw BackupFormatException("Unknown payment date"),
                     note = item.optNullableString("note"),
+                    id = if (version >= 2) item.exactLong("id") else 0L,
+                    createdAt = if (version >= 2) item.nullableLong("createdAt") else null,
+                    updatedAt = if (version >= 2) item.nullableLong("updatedAt") else null,
                 )
             }
-        }.orEmpty()
+        }
 
-        return LedgerBackup(people = people, debts = debts, repayments = repayments)
+        val activity = if (version < 2) emptyList() else root.requiredArray("activity").let { array ->
+            (0 until array.length()).map { index ->
+                val item = array.optJSONObject(index) ?: throw BackupFormatException("Damaged history")
+                val type = item.optString("type")
+                if (uz.neopulsar.qarzbook.domain.model.ActivityType.entries.none { it.name == type }) throw BackupFormatException("Invalid event type")
+                BackupActivity(item.exactLong("id"), type, item.nullableLong("debtId"), item.nullableLong("personId"), item.optString("personName"),
+                    item.optNullableString("direction"), item.optNullableString("currencyCode"), item.nullableLong("amountMinor"), item.optNullableString("note"), item.exactLong("occurredAt"))
+            }
+        }
+        return LedgerBackup(people, debts, repayments, activity, version >= 2 && root.optBoolean("includesHistory", false))
+    }
+
+    private fun JSONObject.requiredArray(key: String): JSONArray = optJSONArray(key) ?: throw BackupFormatException("Missing or invalid $key")
+    private fun JSONObject.exactLong(key: String): Long {
+        val raw = opt(key)
+        if (raw !is Number || raw is Double || raw is Float) throw BackupFormatException("Invalid integer $key")
+        return try { java.math.BigDecimal(raw.toString()).longValueExact() } catch (_: ArithmeticException) { throw BackupFormatException("Integer overflow") }
+    }
+    private fun JSONObject.nullableLong(key: String): Long? = if (isNull(key)) null else exactLong(key)
+    private fun JSONObject.exactIndex(key: String): Int = exactLong(key).let {
+        if (it !in 0..Int.MAX_VALUE.toLong()) throw BackupFormatException("Invalid reference")
+        it.toInt()
     }
 
     private fun JSONObject.optNullableString(key: String): String? =

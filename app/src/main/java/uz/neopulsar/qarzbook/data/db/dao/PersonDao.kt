@@ -12,6 +12,11 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PersonDao {
 
+    @Query("SELECT * FROM people ORDER BY id")
+    suspend fun getAll(): List<PersonEntity>
+
+
+
     @Query("SELECT * FROM people ORDER BY name COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<PersonEntity>>
 

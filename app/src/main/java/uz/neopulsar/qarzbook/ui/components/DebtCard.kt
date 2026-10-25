@@ -1,171 +1,69 @@
 package uz.neopulsar.qarzbook.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import uz.neopulsar.qarzbook.R
+import uz.neopulsar.qarzbook.domain.debt.RepaymentProgress
 import uz.neopulsar.qarzbook.domain.model.DebtDirection
 import uz.neopulsar.qarzbook.domain.model.DebtStatus
 import uz.neopulsar.qarzbook.ui.formatDate
 import uz.neopulsar.qarzbook.ui.formatMoney
 import uz.neopulsar.qarzbook.ui.model.DebtItem
-import uz.neopulsar.qarzbook.ui.theme.AmountTextStyle
 import uz.neopulsar.qarzbook.ui.theme.LocalQarzBookColors
 
-/**
- * Row of the debt list.
- *
- * Shows the owner, the direction, the derived status, a repayment progress bar and the exact
- * remaining amount — following the Emerald Ledger Stitch reference.
- */
+/** Financial amounts get their own line: they must remain readable on small screens and large fonts. */
 @Composable
-fun DebtCard(
-    item: DebtItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    QarzBookCard(
-        modifier = modifier.fillMaxWidth(),
-        onClick = onClick,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Top row: avatar, name/direction, status, amount
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                InitialsAvatar(name = item.personName)
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = item.personName,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        DirectionBadge(direction = item.direction)
-                        StatusChip(status = item.status, dueSoon = item.dueSoon)
-                    }
-                    Text(
-                        text = buildSubtitle(item),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+fun DebtCard(item: DebtItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalQarzBookColors.current
+    QarzBookCard(modifier.fillMaxWidth(), onClick) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                InitialsAvatar(item.personName)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(item.personName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(if (item.direction == DebtDirection.LENT) R.string.home_receivable else R.string.home_payable),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                AmountText(
-                    text = formatMoney(item.outstandingMinor, item.currency),
-                    positive = when (item.direction) {
-                        DebtDirection.LENT -> true
-                        DebtDirection.BORROWED -> false
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.size(width = 130.dp, height = 40.dp),
-                )
+                Icon(Icons.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-
-            // Repayment progress bar (shown only when not settled and principal > 0)
-            if (item.principalMinor > 0L && item.status != DebtStatus.SETTLED) {
-                RepaymentProgressRow(
-                    principalMinor = item.principalMinor,
-                    repaidMinor = item.repaidMinor,
-                    currency = item.currency,
-                )
+            AmountText(formatMoney(item.outstandingMinor, item.currency), positive = item.direction == DebtDirection.LENT)
+            item.note?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (item.repaidMinor > 0 && item.status != DebtStatus.SETTLED) {
+                RepaymentProgressBar(item.repaidMinor, item.principalMinor)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusChip(item.status, dueSoon = item.dueSoon)
+                item.dueOn?.let { date ->
+                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Filled.DateRange, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatDate(date), style = MaterialTheme.typography.labelMedium,
+                            color = if (item.status == DebtStatus.OVERDUE) colors.negative else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RepaymentProgressRow(
-    principalMinor: Long,
-    repaidMinor: Long,
-    currency: uz.neopulsar.qarzbook.domain.model.Currency,
-) {
-    val extended = LocalQarzBookColors.current
-    val percent = if (principalMinor > 0L) (repaidMinor * 100 / principalMinor).toFloat() else 0f
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "$percent% repaid",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = "Orig: ${formatMoney(principalMinor, currency)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Background track
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(4.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = RoundedCornerShape(2.dp),
-                    ),
-            )
-            // Filled portion
-            Box(
-                modifier = Modifier
-                    .weight(percent.coerceAtLeast(0f).coerceAtMost(100f) / 100f)
-                    .height(4.dp)
-                    .background(
-                        color = extended.positive,
-                        shape = RoundedCornerShape(2.dp),
-                    ),
-            )
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-    }
-}
-
-@Composable
-private fun buildSubtitle(item: DebtItem): String {
-    val original = formatMoney(item.principalMinor, item.currency)
-    val due = item.dueOn?.let { formatDate(it) }
-    return if (due != null) {
-        "$original · $due"
-    } else {
-        original
+fun RepaymentProgressBar(repaid: Long, principal: Long, modifier: Modifier = Modifier) {
+    val percent = RepaymentProgress.percent(repaid, principal)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.debt_repaid_progress, percent), style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth().height(6.dp),
+            color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            drawStopIndicator = {})
     }
 }

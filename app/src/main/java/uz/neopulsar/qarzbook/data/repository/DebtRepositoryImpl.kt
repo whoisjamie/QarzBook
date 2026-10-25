@@ -1,6 +1,7 @@
 package uz.neopulsar.qarzbook.data.repository
 
 import androidx.room.withTransaction
+import uz.neopulsar.qarzbook.domain.debt.LedgerCapacity
 import uz.neopulsar.qarzbook.data.db.QarzBookDatabase
 import uz.neopulsar.qarzbook.data.db.entity.ActivityEventEntity
 import uz.neopulsar.qarzbook.data.db.entity.DebtEntity
@@ -50,6 +51,7 @@ class DebtRepositoryImpl @Inject constructor(
         note: String?,
     ): Long = database.withTransaction {
         DebtValidator.validateAmount(principalMinor)?.let { throw InvalidDebtOperation(it) }
+        checkCapacity(currency, principalMinor)
         val person = personDao.getById(personId)
             ?: throw RecordNotFound("Person $personId does not exist")
         if (dueOn != null && dueOn.isBefore(createdOn)) {
@@ -99,6 +101,8 @@ class DebtRepositoryImpl @Inject constructor(
         DebtValidator.validatePrincipalEdit(existing, principalMinor, currency)
             ?.let { throw InvalidDebtOperation(it) }
 
+        checkCapacity(currency, principalMinor, debtId)
+        DebtValidator.validateDueDate(existing.createdOn, dueOn)?.let { throw InvalidDebtOperation(it) }
         val now = clock.millis()
         debtDao.update(
             details.debt.copy(
@@ -155,6 +159,7 @@ class DebtRepositoryImpl @Inject constructor(
     ): Long = database.withTransaction {
         val details = debtDao.getByIdWithDetails(debtId)
             ?: throw RecordNotFound("Debt $debtId does not exist")
+        DebtValidator.validatePaymentDate(LocalDate.ofEpochDay(details.debt.createdOnEpochDay), paidOn, LocalDate.now(clock))?.let { throw InvalidDebtOperation(it) }
         val outstanding = outstandingOf(details.debt.principalMinor, details.repayments)
         DebtValidator.validateRepayment(amountMinor, outstanding)
             ?.let { throw InvalidDebtOperation(it) }
@@ -185,6 +190,22 @@ class DebtRepositoryImpl @Inject constructor(
         repaymentId
     }
 
+    override suspend fun updateRepayment(repaymentId: Long, amountMinor: Long, paidOn: LocalDate, note: String?) {
+        database.withTransaction {
+            val payment = repaymentDao.getById(repaymentId) ?: throw RecordNotFound("Payment missing")
+            val details = debtDao.getByIdWithDetails(payment.debtId) ?: throw RecordNotFound("Debt missing")
+            DebtValidator.validatePaymentDate(LocalDate.ofEpochDay(details.debt.createdOnEpochDay), paidOn, LocalDate.now(clock))?.let { throw InvalidDebtOperation(it) }
+            val available = Math.addExact(outstandingOf(details.debt.principalMinor, details.repayments), payment.amountMinor)
+            DebtValidator.validateRepayment(amountMinor, available)?.let { throw InvalidDebtOperation(it) }
+            val now = clock.millis()
+            repaymentDao.update(payment.copy(amountMinor = amountMinor, paidOnEpochDay = paidOn.toEpochDay(), note = note?.trim()?.takeIf(String::isNotEmpty)))
+            debtDao.update(details.debt.copy(updatedAt = now))
+            activityEventDao.insert(ActivityEventEntity(type = ActivityType.REPAYMENT_UPDATED.name, debtId = payment.debtId,
+                personId = details.debt.personId, personName = details.person.name, direction = details.debt.direction,
+                currencyCode = details.debt.currencyCode, amountMinor = amountMinor, occurredAt = now))
+        }
+    }
+
     override suspend fun deleteRepayment(repaymentId: Long) {
         database.withTransaction {
         val repayment = repaymentDao.getById(repaymentId)
@@ -213,6 +234,7 @@ class DebtRepositoryImpl @Inject constructor(
         database.withTransaction {
             val details = debtDao.getByIdWithDetails(debtId)
                 ?: throw RecordNotFound("Debt $debtId does not exist")
+            DebtValidator.validatePaymentDate(LocalDate.ofEpochDay(details.debt.createdOnEpochDay), paidOn, LocalDate.now(clock))?.let { throw InvalidDebtOperation(it) }
             val outstanding = outstandingOf(details.debt.principalMinor, details.repayments)
             if (outstanding <= 0L) {
                 throw InvalidDebtOperation(DebtValidationError.AMOUNT_NOT_POSITIVE)
@@ -242,6 +264,11 @@ class DebtRepositoryImpl @Inject constructor(
             )
             repaymentId
         }
+
+    private suspend fun checkCapacity(currency: Currency, amount: Long, excludingId: Long? = null) {
+        val amounts = debtDao.getAllWithDetails().filter { it.debt.id != excludingId }.map { Currency.fromCode(it.debt.currencyCode)!! to it.debt.principalMinor } + (currency to amount)
+        if (!LedgerCapacity.fits(amounts)) throw InvalidDebtOperation(DebtValidationError.AMOUNT_TOO_LARGE)
+    }
 
     private fun outstandingOf(
         principalMinor: Long,

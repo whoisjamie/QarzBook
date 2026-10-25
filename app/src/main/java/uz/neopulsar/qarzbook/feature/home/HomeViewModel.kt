@@ -39,6 +39,7 @@ class HomeViewModel @Inject constructor(
     personRepository: PersonRepository,
     preferencesRepository: PreferencesRepository,
     private val clock: Clock,
+    dates: uz.neopulsar.qarzbook.core.time.DateProvider,
 ) : ViewModel() {
 
     private val selectedCurrency = MutableStateFlow<Currency?>(null)
@@ -48,8 +49,8 @@ class HomeViewModel @Inject constructor(
         personRepository.observePeople(),
         preferencesRepository.preferences,
         selectedCurrency,
-    ) { debts, people, preferences, selected ->
-        val today = LocalDate.now(clock)
+        dates.today,
+    ) { debts, people, preferences, selected, today ->
         val items = debts.toItems(
             people = people.associateBy { it.id },
             today = today,
@@ -58,7 +59,7 @@ class HomeViewModel @Inject constructor(
         val summaries = DebtCalculator.summarise(debts, today)
         val currency = selected ?: preferences.defaultCurrency
         val available = Currency.supported.filter { candidate ->
-            summaries.any { it.currency == candidate } || candidate == preferences.defaultCurrency
+            summaries.any { it.currency == candidate } || candidate == preferences.defaultCurrency || candidate == currency
         }
 
         HomeUiState(
@@ -67,12 +68,12 @@ class HomeViewModel @Inject constructor(
             availableCurrencies = available,
             summary = summaries.firstOrNull { it.currency == currency },
             dueSoon = items
-                .filter { it.dueSoon }
+                .filter { it.dueSoon && it.currency == currency }
                 .sortedBy { it.dueOn },
             overdue = items
-                .filter { it.status == DebtStatus.OVERDUE }
+                .filter { it.status == DebtStatus.OVERDUE && it.currency == currency }
                 .sortedBy { it.dueOn },
-            recent = items
+            recent = items.filter { it.currency == currency }
                 .sortedByDescending { it.id }
                 .take(5),
             peopleCount = people.size,

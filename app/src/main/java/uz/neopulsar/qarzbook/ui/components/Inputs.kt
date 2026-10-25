@@ -42,9 +42,12 @@ import uz.neopulsar.qarzbook.ui.currencyLabel
 import uz.neopulsar.qarzbook.ui.formatDate
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
-/** Amount input that only accepts numeric characters. */
+/** Keeps the original input intact so exact parsing can report invalid amounts. */
 @Composable
 fun MoneyInputField(
     value: String,
@@ -58,10 +61,7 @@ fun MoneyInputField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = { input ->
-            val filtered = input.filter { it.isDigit() || it == '.' || it == ',' || it == ' ' }
-            onValueChange(filtered)
-        },
+        onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         label = { Text(text = label) },
         singleLine = true,
@@ -76,7 +76,7 @@ fun MoneyInputField(
                 modifier = Modifier.padding(end = 12.dp),
             )
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = if (currency.fractionDigits > 0) KeyboardType.Decimal else KeyboardType.Number),
     )
 }
 
@@ -147,13 +147,14 @@ fun DatePickerField(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clickable { showPicker = true },
+                .semantics { contentDescription = label }
+                .clickable(role = Role.Button) { showPicker = true },
         )
     }
 
     if (showPicker) {
         val initialMillis = (value ?: LocalDate.now())
-            .atStartOfDay(ZoneId.systemDefault())
+            .atStartOfDay(ZoneOffset.UTC)
             .toInstant()
             .toEpochMilli()
         val datePickerState = androidx.compose.material3.rememberDatePickerState(
@@ -167,7 +168,7 @@ fun DatePickerField(
                         datePickerState.selectedDateMillis?.let { millis ->
                             onValueChange(
                                 Instant.ofEpochMilli(millis)
-                                    .atZone(ZoneId.systemDefault())
+                                    .atZone(ZoneOffset.UTC)
                                     .toLocalDate(),
                             )
                         }
@@ -186,7 +187,7 @@ fun DatePickerField(
                                 showPicker = false
                             },
                         ) {
-                            Text(text = androidx.compose.ui.res.stringResource(R.string.common_close))
+                            Text(text = androidx.compose.ui.res.stringResource(R.string.date_clear))
                         }
                     }
                     TextButton(onClick = { showPicker = false }) {
@@ -211,17 +212,19 @@ fun PersonPicker(
     modifier: Modifier = Modifier,
     placeholder: String,
     errorText: String? = null,
+    enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = people.firstOrNull { it.id == selectedId }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = it },
+        onExpandedChange = { if (enabled) expanded = it },
         modifier = modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
             value = selected?.name ?: "",
+            enabled = enabled,
             onValueChange = {},
             readOnly = true,
             isError = errorText != null,

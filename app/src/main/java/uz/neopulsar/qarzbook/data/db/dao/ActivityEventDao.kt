@@ -10,6 +10,11 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ActivityEventDao {
 
+    @Query("SELECT * FROM activity_events ORDER BY id")
+    suspend fun getAll(): List<ActivityEventEntity>
+
+
+
     @Query("SELECT * FROM activity_events ORDER BY occurredAt DESC, id DESC")
     fun observeAll(): Flow<List<ActivityEventEntity>>
 

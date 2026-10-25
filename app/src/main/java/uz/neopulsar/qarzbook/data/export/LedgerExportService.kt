@@ -3,6 +3,7 @@ package uz.neopulsar.qarzbook.data.export
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
+import uz.neopulsar.qarzbook.data.mapper.toDomain
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -53,9 +54,7 @@ class LedgerExportService @Inject constructor(
 
     /** Writes the whole ledger as a CSV table into the document behind [uri]. */
     suspend fun exportCsv(uri: Uri) = withContext(Dispatchers.IO) {
-        val debts = debtRepository.observeDebts().first()
-        val people = personRepository.observePeople().first()
-        val csv = LedgerCsv.encode(people, debts)
+        val csv = database.withTransaction { LedgerCsv.encode(personDao.getAll().map { it.toDomain() }, debtDao.getAllWithDetails().map { it.toDomain() }) }
 
         context.contentResolver.openOutputStream(uri)?.use { stream ->
             stream.write(csv.toByteArray(StandardCharsets.UTF_8))
@@ -81,7 +80,17 @@ class LedgerExportService @Inject constructor(
     suspend fun importBackup(uri: Uri, mode: ImportMode = ImportMode.APPEND): ImportSummary =
         withContext(Dispatchers.IO) {
             val text = context.contentResolver.openInputStream(uri)?.use { stream ->
-                BufferedReader(InputStreamReader(stream, StandardCharsets.UTF_8)).readText()
+                BufferedReader(InputStreamReader(stream, StandardCharsets.UTF_8)).use { reader ->
+                    val buffer = CharArray(8192)
+                    val result = StringBuilder()
+                    while (true) {
+                        val count = reader.read(buffer)
+                        if (count < 0) break
+                        if (result.length + count > 20_000_000) throw ImportFailedException("Backup exceeds size limit")
+                        result.append(buffer, 0, count)
+                    }
+                    result.toString()
+                }
             } ?: throw ImportFailedException("The file could not be opened for reading")
 
             val backup = LedgerBackupCodec.decode(text)
@@ -96,6 +105,8 @@ class LedgerExportService @Inject constructor(
 
     private suspend fun writeBackup(backup: LedgerBackup, mode: ImportMode): ImportSummary {
         val now = clock.millis()
+        val existing = if (mode == ImportMode.APPEND) debtDao.getAllWithDetails().map { uz.neopulsar.qarzbook.domain.model.Currency.fromCode(it.debt.currencyCode)!! to it.debt.principalMinor } else emptyList()
+        if (!uz.neopulsar.qarzbook.domain.debt.LedgerCapacity.fits(existing + backup.debts.map { it.currency to it.principalMinor })) throw ImportFailedException("Currency total overflow")
 
         if (mode == ImportMode.REPLACE) {
             // The debts remove their payments through the foreign key.
@@ -105,20 +116,22 @@ class LedgerExportService @Inject constructor(
             activityEventDao.deleteAll()
         }
 
+        val preservedIds = mode == ImportMode.REPLACE
         val personIds = ArrayList<Long>(backup.people.size)
         for (person in backup.people) {
             val name = person.name.trim()
             val id = personDao.insert(
                 PersonEntity(
+                    id = if (preservedIds) person.id else 0L,
                     name = name,
                     phone = person.phone?.trim()?.takeIf(String::isNotEmpty),
                     note = person.note?.trim()?.takeIf(String::isNotEmpty),
-                    createdAt = now,
-                    updatedAt = now,
+                    createdAt = person.createdAt ?: now,
+                    updatedAt = person.updatedAt ?: now,
                 ),
             )
             personIds += id
-            activityEventDao.insert(
+            if (!backup.includesHistory) activityEventDao.insert(
                 ActivityEventEntity(
                     type = ActivityType.PERSON_CREATED.name,
                     personId = id,
@@ -134,6 +147,7 @@ class LedgerExportService @Inject constructor(
             val personName = backup.people[debt.personIndex].name.trim()
             val id = debtDao.insert(
                 DebtEntity(
+                    id = if (preservedIds) debt.id else 0L,
                     personId = personId,
                     direction = debt.direction.name,
                     currencyCode = debt.currency.code,
@@ -141,12 +155,12 @@ class LedgerExportService @Inject constructor(
                     createdOnEpochDay = debt.createdOn.toEpochDay(),
                     dueOnEpochDay = debt.dueOn?.toEpochDay(),
                     note = debt.note?.trim()?.takeIf(String::isNotEmpty),
-                    createdAt = now,
-                    updatedAt = now,
+                    createdAt = debt.createdAt ?: now,
+                    updatedAt = debt.updatedAt ?: now,
                 ),
             )
             debtIds += id
-            activityEventDao.insert(
+            if (!backup.includesHistory) activityEventDao.insert(
                 ActivityEventEntity(
                     type = ActivityType.DEBT_CREATED.name,
                     debtId = id,
@@ -168,14 +182,15 @@ class LedgerExportService @Inject constructor(
             val personName = backup.people[debt.personIndex].name.trim()
             repaymentDao.insert(
                 RepaymentEntity(
+                    id = if (preservedIds) repayment.id else 0L,
                     debtId = debtId,
                     amountMinor = repayment.amountMinor,
                     paidOnEpochDay = repayment.paidOn.toEpochDay(),
                     note = repayment.note?.trim()?.takeIf(String::isNotEmpty),
-                    createdAt = now,
+                    createdAt = repayment.createdAt ?: now,
                 ),
             )
-            activityEventDao.insert(
+            if (!backup.includesHistory) activityEventDao.insert(
                 ActivityEventEntity(
                     type = ActivityType.REPAYMENT_ADDED.name,
                     debtId = debtId,
@@ -190,6 +205,19 @@ class LedgerExportService @Inject constructor(
             )
         }
 
+        if (backup.includesHistory) {
+            val peopleMap = backup.people.mapIndexed { index, p -> p.id to personIds[index] }.toMap()
+            val debtsMap = backup.debts.mapIndexed { index, d -> d.id to debtIds[index] }.toMap()
+            backup.activity.forEach { event ->
+                activityEventDao.insert(ActivityEventEntity(
+                    id = if (preservedIds) event.id else 0L, type = event.type,
+                    personId = if (preservedIds) event.personId else peopleMap[event.personId],
+                    debtId = if (preservedIds) event.debtId else debtsMap[event.debtId],
+                    personName = event.personName, direction = event.direction, currencyCode = event.currencyCode,
+                    amountMinor = event.amountMinor, note = event.note, occurredAt = event.occurredAt,
+                ))
+            }
+        }
         return ImportSummary(
             people = personIds.size,
             debts = debtIds.size,
@@ -197,20 +225,21 @@ class LedgerExportService @Inject constructor(
         )
     }
 
-    private suspend fun buildBackup(): LedgerBackup {
-        val debts = debtRepository.observeDebts().first()
-        val people = personRepository.observePeople().first()
+    private suspend fun buildBackup(): LedgerBackup = database.withTransaction {
+        val debts = debtDao.getAllWithDetails().map { it.toDomain() }
+        val people = personDao.getAll().map { it.toDomain() }
 
         val personIndexById = HashMap<Long, Int>()
         people.forEachIndexed { index, person -> personIndexById[person.id] = index }
 
         val backupPeople = people.map { person ->
-            BackupPerson(name = person.name, phone = person.phone, note = person.note)
+            BackupPerson(name = person.name, phone = person.phone, note = person.note, id = person.id, createdAt = person.createdAt, updatedAt = person.updatedAt)
         }
 
         val backupDebts = debts.map { debt ->
             BackupDebt(
-                personIndex = personIndexById[debt.personId] ?: 0,
+                id = debt.id, createdAt = debt.createdAt, updatedAt = debt.updatedAt,
+                personIndex = personIndexById.getValue(debt.personId),
                 direction = debt.direction,
                 currency = debt.currency,
                 principalMinor = debt.principalMinor,
@@ -227,6 +256,7 @@ class LedgerExportService @Inject constructor(
             val debtIndex = debtIndexById[debt.id] ?: 0
             debt.repayments.map { repayment ->
                 BackupRepayment(
+                    id = repayment.id, createdAt = repayment.createdAt,
                     debtIndex = debtIndex,
                     amountMinor = repayment.amountMinor,
                     paidOn = repayment.paidOn,
@@ -235,7 +265,9 @@ class LedgerExportService @Inject constructor(
             }
         }
 
-        return LedgerBackup(
+        LedgerBackup(
+            includesHistory = true,
+            activity = activityEventDao.getAll().map { e -> BackupActivity(e.id, e.type, e.debtId, e.personId, e.personName, e.direction, e.currencyCode, e.amountMinor, e.note, e.occurredAt) },
             people = backupPeople,
             debts = backupDebts,
             repayments = backupRepayments,

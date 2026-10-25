@@ -175,6 +175,7 @@ private fun iconFor(type: ActivityType): ImageVector = when (type) {
     ActivityType.DEBT_CREATED -> Icons.Filled.Add
     ActivityType.DEBT_UPDATED -> Icons.Filled.Edit
     ActivityType.DEBT_DELETED -> Icons.Filled.Delete
+    ActivityType.REPAYMENT_UPDATED -> Icons.Filled.Edit
     ActivityType.REPAYMENT_ADDED -> Icons.Filled.Check
     ActivityType.REPAYMENT_DELETED -> Icons.Filled.Delete
     ActivityType.DEBT_SETTLED -> Icons.Filled.Check
@@ -187,6 +188,7 @@ private fun labelFor(type: ActivityType): Int = when (type) {
     ActivityType.DEBT_CREATED -> R.string.activity_type_debt_created
     ActivityType.DEBT_UPDATED -> R.string.activity_type_debt_updated
     ActivityType.DEBT_DELETED -> R.string.activity_type_debt_deleted
+    ActivityType.REPAYMENT_UPDATED -> R.string.activity_type_repayment_updated
     ActivityType.REPAYMENT_ADDED -> R.string.activity_type_repayment_added
     ActivityType.REPAYMENT_DELETED -> R.string.activity_type_repayment_deleted
     ActivityType.DEBT_SETTLED -> R.string.activity_type_debt_settled

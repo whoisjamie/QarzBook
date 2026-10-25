@@ -6,7 +6,7 @@ import uz.neopulsar.qarzbook.domain.model.ThemeMode
 /** All user preferences of the app. */
 data class UserPreferences(
     /** BCP 47 language tag, e.g. `en` or `uz-Latn`. */
-    val localeTag: String = DEFAULT_LOCALE,
+    val localeTag: String = SYSTEM_LOCALE,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val defaultCurrency: Currency = Currency.default,
     val onboardingComplete: Boolean = false,
@@ -17,6 +17,7 @@ data class UserPreferences(
     val dueSoonDays: Int = DEFAULT_DUE_SOON_DAYS,
 ) {
     companion object {
+        const val SYSTEM_LOCALE = "system"
         const val DEFAULT_LOCALE = "en"
         const val UZBEK_LATIN_LOCALE = "uz-Latn"
         const val DEFAULT_REMINDER_HOUR = 9

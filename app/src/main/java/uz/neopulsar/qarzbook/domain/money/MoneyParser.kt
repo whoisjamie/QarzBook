@@ -31,8 +31,8 @@ object MoneyParser {
      * Parses [rawInput] into minor units of [currency].
      *
      * Accepted separators: `.` (decimal), `,` (decimal or grouping), space/`'` (grouping).
-     * Ambiguous input such as `1.500` is interpreted as grouping when the fractional group has
-     * exactly three digits, matching common locale conventions.
+     * A single dot/comma is decimal; repeated separators must form valid three-digit groups.
+     * Use spaces for unambiguous grouping (for example 1 500).
      */
     fun parse(rawInput: String, currency: Currency): MoneyParseResult {
         val input = rawInput.trim()
@@ -87,28 +87,29 @@ object MoneyParser {
         var text = builder.toString()
         if (text.isEmpty()) return ""
 
-        val lastDot = text.lastIndexOf('.')
-        val lastComma = text.lastIndexOf(',')
-        val decimalIndex = maxOf(lastDot, lastComma)
-        if (decimalIndex < 0) return text
-
-        val decimalChar = text[decimalIndex]
-        val fraction = text.substring(decimalIndex + 1)
-        val head = text.substring(0, decimalIndex)
-
-        val hasOtherSeparator = head.contains(if (decimalChar == '.') ',' else '.')
-        val looksLikeGrouping = fraction.length == 3 &&
-            (hasOtherSeparator || head.count { it == decimalChar } > 0 || decimalChar == ' ')
-
-        return if (looksLikeGrouping) {
-            // Every separator is a grouping separator: drop them all.
-            text.replace(".", "").replace(",", "")
-        } else {
-            // The last separator is the decimal separator, the other one groups thousands.
-            val groupingChar = if (decimalChar == '.') ',' else '.'
-            text.replace(groupingChar.toString(), "")
-                .replace(decimalChar, '.')
+        val dots = text.count { it == '.' }
+        val commas = text.count { it == ',' }
+        if (dots == 0 && commas == 0) return text
+        if (dots > 0 && commas > 0) {
+            val decimal = if (text.lastIndexOf('.') > text.lastIndexOf(',')) '.' else ','
+            val grouping = if (decimal == '.') ',' else '.'
+            val pieces = text.split(decimal)
+            if (pieces.size != 2 || !validGrouping(pieces[0], grouping) || pieces[1].any { !it.isDigit() }) return "invalid"
+            return pieces[0].replace(grouping.toString(), "") + "." + pieces[1]
         }
+        val separator = if (dots > 0) '.' else ','
+        if (dots + commas > 1) {
+            if (!validGrouping(text, separator)) return "invalid"
+            return text.replace(separator.toString(), "")
+        }
+        // A single separator is decimal. This avoids guessing whether 10.999 means 10999.
+        return text.replace(',', '.')
+    }
+
+    private fun validGrouping(value: String, separator: Char): Boolean {
+        val groups = value.split(separator)
+        return groups.size > 1 && groups.first().length in 1..3 && groups.first().all(Char::isDigit) &&
+            groups.drop(1).all { it.length == 3 && it.all(Char::isDigit) }
     }
 
     private val DECIMAL_PATTERN = Regex("^[0-9]+(\\.[0-9]+)?$")

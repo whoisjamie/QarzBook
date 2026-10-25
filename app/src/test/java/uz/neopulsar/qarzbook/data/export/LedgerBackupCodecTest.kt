@@ -117,4 +117,29 @@ class LedgerBackupCodecTest {
         assertTrue(decoded.repayments.isEmpty())
         assertNull(decoded.people.firstOrNull())
     }
+
+    @Test fun `missing arrays cannot be treated as an empty replacement`() {
+        val malformed = """{"format":"qarzbook-backup","version":1}"""
+        assertTrue(runCatching { LedgerBackupCodec.decode(malformed) }.exceptionOrNull() is BackupFormatException)
+    }
+    @Test fun `fractional minor units are rejected instead of truncated`() {
+        val malformed = LedgerBackupCodec.encode(backup).replace("500000", "500000.5")
+        assertTrue(runCatching { LedgerBackupCodec.decode(malformed) }.exceptionOrNull() is BackupFormatException)
+    }
+    @Test fun `invalid due date is rejected instead of erased`() {
+        val malformed = LedgerBackupCodec.encode(backup).replace("2026-02-10", "not-a-date")
+        assertTrue(runCatching { LedgerBackupCodec.decode(malformed) }.exceptionOrNull() is BackupFormatException)
+    }
+    @Test fun `history and original record identity survive a round trip`() {
+        val original = backup.copy(people = backup.people.mapIndexed { i, p -> p.copy(id = i + 10L, createdAt = 1000, updatedAt = 2000) },
+            includesHistory = true, activity = listOf(BackupActivity(1, "DEBT_DELETED", 45, 10, "Preview", "LENT", "UZS", 500, null, 1234)))
+        assertEquals(original, LedgerBackupCodec.decode(LedgerBackupCodec.encode(original)))
+    }
+    @Test fun `version one remains readable`() {
+        val json = org.json.JSONObject(LedgerBackupCodec.encode(backup)).put("version", 1)
+        json.remove("activity")
+        val decoded = LedgerBackupCodec.decode(json.toString())
+        assertEquals(backup.people, decoded.people)
+        assertTrue(!decoded.includesHistory)
+    }
 }

@@ -21,6 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import uz.neopulsar.qarzbook.ui.components.OfflineNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -77,7 +82,9 @@ import java.time.format.FormatStyle
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenSection: (SettingsSection) -> Unit,
     modifier: Modifier = Modifier,
+    section: SettingsSection? = null,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -138,9 +145,14 @@ fun SettingsScreen(
         }
     }
 
+    if (section == null) {
+        SettingsOverview(preferences, onBack, onOpenSection, modifier)
+        return
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         QarzBookHeader(
-            title = stringResource(R.string.settings_title),
+            title = stringResource(section.titleRes()),
             onBack = onBack,
         )
 
@@ -151,6 +163,7 @@ fun SettingsScreen(
                 .padding(horizontal = QarzBookSpacing.screenHorizontalMargin),
             verticalArrangement = Arrangement.spacedBy(QarzBookSpacing.listItemSpacing),
         ) {
+            if (section == SettingsSection.GENERAL) {
             SectionHeader(title = stringResource(R.string.settings_general))
 
             QarzBookCard(modifier = Modifier.fillMaxWidth()) {
@@ -167,7 +180,12 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChip(
-                            selected = preferences.localeTag != UserPreferences.UZBEK_LATIN_LOCALE,
+                            selected = preferences.localeTag == UserPreferences.SYSTEM_LOCALE,
+                            onClick = { viewModel.setLanguage(UserPreferences.SYSTEM_LOCALE) { context.findActivity()?.recreate() } },
+                            label = { Text(stringResource(R.string.language_system)) },
+                        )
+                        FilterChip(
+                            selected = preferences.localeTag == UserPreferences.DEFAULT_LOCALE,
                             onClick = {
                                 viewModel.setLanguage(UserPreferences.DEFAULT_LOCALE) {
                                     context.findActivity()?.recreate()
@@ -188,6 +206,8 @@ fun SettingsScreen(
                 }
             }
 
+            }
+            if (section == SettingsSection.APPEARANCE) {
             QarzBookCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -219,6 +239,8 @@ fun SettingsScreen(
                 }
             }
 
+            }
+            if (section == SettingsSection.GENERAL) {
             QarzBookCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -245,6 +267,8 @@ fun SettingsScreen(
                 }
             }
 
+            }
+            if (section == SettingsSection.REMINDERS) {
             SectionHeader(title = stringResource(R.string.settings_reminders))
 
             QarzBookCard(modifier = Modifier.fillMaxWidth()) {
@@ -332,9 +356,9 @@ fun SettingsScreen(
                                 onClick = { viewModel.setDueSoonDays(days) },
                                 label = {
                                     Text(
-                                        text = stringResource(
-                                            R.string.settings_due_soon_value,
-                                            days,
+                                        text = androidx.compose.ui.res.pluralStringResource(
+                                            R.plurals.settings_due_soon_value,
+                                            days, days,
                                         ),
                                     )
                                 },
@@ -344,7 +368,10 @@ fun SettingsScreen(
                 }
             }
 
+            }
+            if (section == SettingsSection.DATA) {
             SectionHeader(title = stringResource(R.string.settings_data))
+            if (state.isBusy) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
             QarzBookCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -380,6 +407,8 @@ fun SettingsScreen(
                 }
             }
 
+            }
+            if (section == SettingsSection.PRIVACY) {
             SectionHeader(title = stringResource(R.string.settings_privacy))
             InfoNote(text = stringResource(R.string.settings_privacy_body))
 
@@ -401,6 +430,8 @@ fun SettingsScreen(
                 }
             }
 
+            }
+            OfflineNote()
             androidx.compose.foundation.layout.Spacer(
                 modifier = Modifier.padding(bottom = 32.dp),
             )
@@ -534,6 +565,7 @@ private fun formatReminderTime(hour: Int, minute: Int): String {
 
 /** True when the system allows the app to post notifications. */
 private fun notificationsAllowed(context: Context): Boolean {
+    if (!androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
     return ContextCompat.checkSelfPermission(
         context,
@@ -549,10 +581,12 @@ private fun fileStamp(): String =
 
 /** Opens the system page where the notification permission can be granted. */
 private fun openAppNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
     }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
 }
 
@@ -582,6 +616,51 @@ private fun ImportModeOption(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+
+enum class SettingsSection { GENERAL, APPEARANCE, REMINDERS, DATA, PRIVACY }
+
+fun SettingsSection.titleRes(): Int = when (this) {
+    SettingsSection.GENERAL -> R.string.settings_general
+    SettingsSection.APPEARANCE -> R.string.settings_theme
+    SettingsSection.REMINDERS -> R.string.settings_reminders
+    SettingsSection.DATA -> R.string.settings_data
+    SettingsSection.PRIVACY -> R.string.settings_privacy
+}
+
+@Composable
+private fun SettingsOverview(preferences: UserPreferences, onBack: () -> Unit, onOpenSection: (SettingsSection) -> Unit, modifier: Modifier) {
+    Column(modifier.fillMaxSize()) {
+        QarzBookHeader(stringResource(R.string.settings_title), onBack = onBack)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            androidx.compose.material3.Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.settings_your_space), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.settings_space_body), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            SettingsSection.entries.forEach { section ->
+                QarzBookCard(Modifier.fillMaxWidth(), onClick = { onOpenSection(section) }) {
+                    Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(section.titleRes()), style = MaterialTheme.typography.titleMedium)
+                            Text(when (section) {
+                                SettingsSection.GENERAL -> stringResource(when (preferences.localeTag) { UserPreferences.UZBEK_LATIN_LOCALE -> R.string.language_uzbek; UserPreferences.SYSTEM_LOCALE -> R.string.language_system; else -> R.string.language_english }) + " · " + preferences.defaultCurrency.code
+                                SettingsSection.APPEARANCE -> stringResource(when (preferences.themeMode) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark })
+                                SettingsSection.REMINDERS -> stringResource(R.string.settings_reminders_summary)
+                                SettingsSection.DATA -> stringResource(R.string.settings_backup_hint)
+                                SettingsSection.PRIVACY -> stringResource(R.string.offline_note)
+                            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            OfflineNote()
         }
     }
 }

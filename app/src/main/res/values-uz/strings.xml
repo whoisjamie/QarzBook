@@ -7,7 +7,6 @@
     <string name="nav_debts">Qarzlar</string>
     <string name="nav_people">Odamlar</string>
     <string name="nav_insights">Statistika</string>
-    <string name="nav_settings">Sozlamalar</string>
 
     <!-- Common -->
     <string name="common_save">Saqlash</string>
@@ -17,9 +16,6 @@
     <string name="common_close">Yopish</string>
     <string name="common_confirm">Tasdiqlash</string>
     <string name="common_back">Ortga</string>
-    <string name="common_loading">Yuklanmoqda…</string>
-    <string name="common_search">Qidirish</string>
-    <string name="common_more">Yana</string>
     <string name="common_change">Oʻzgartirish</string>
 
     <!-- Onboarding -->
@@ -34,7 +30,6 @@
     <string name="onboarding_skip">Oʻtkazib yuborish</string>
     <string name="onboarding_next">Keyingi</string>
     <string name="onboarding_start">Boshlash</string>
-    <string name="onboarding_page_indicator">%1$d-sahifa / %2$d-sahifa</string>
 
     <!-- Theme and language -->
     <string name="theme_system">Tizim</string>
@@ -49,20 +44,15 @@
     <string name="currency_eur">€</string>
 
     <!-- Home -->
-    <string name="home_title">Bosh sahifa</string>
     <string name="home_receivable">Olish</string>
     <string name="home_payable">Toʻlash</string>
     <string name="home_net">Sof</string>
-    <string name="home_other_currencies">Boshqa valyutalar</string>
     <string name="home_recent_debts">Soʻngi qarzlar</string>
     <string name="home_upcoming">Muddat yaqin</string>
     <string name="home_overdue">Muddati oʻtgan</string>
     <string name="home_no_debts_title">Hali qarz yoʻq</string>
     <string name="home_no_debts_body">Kimga qarz berganingizni kuzatish uchun birinchi qarzni qoʻshing.</string>
     <string name="home_view_all">Barchasi</string>
-    <string name="home_count_active">Faol</string>
-    <string name="home_count_overdue">Muddati oʻtgan</string>
-    <string name="home_count_settled">Yopilgan</string>
 
     <!-- Home quick actions -->
     <string name="home_quick_lend">Pul berish</string>
@@ -95,11 +85,13 @@
     <string name="debt_original">Dastlabki summa</string>
     <string name="debt_repaid">Toʻlangan</string>
     <string name="debt_repaid_progress">%1$d%% qayta etilgan</string>
-    <string name="debt_repaid_count">%1$d ta toʻlov</string>
+    <plurals name="debt_repaid_count">
+        <item quantity="one">%1$d ta toʻlov</item>
+        <item quantity="other">%1$d ta toʻlov</item>
+    </plurals>
     <string name="debt_due_date">Muddat</string>
     <string name="debt_no_due_date">Muddat belgilanmagan</string>
     <string name="debt_created_on">%1$s da yaratilgan</string>
-    <string name="debt_note">Izoh</string>
     <string name="debt_form_title_new">Yangi qarz</string>
     <string name="debt_form_title_edit">Qarzni tahrirlash</string>
     <string name="debt_direction_label">Yoʻnalish</string>
@@ -112,9 +104,6 @@
     <string name="debt_new_person">Yangi odam</string>
     <string name="debt_delete_title">Bu qarz oʻchirilsinmi?</string>
     <string name="debt_delete_body">Qarz va uning barcha toʻlovlari butunlay oʻchib ketadi.</string>
-    <string name="debt_due_days_overdue">%1$d kun oʻtib ketdi</string>
-    <string name="debt_due_days_left">Yana %1$d kun qoldi</string>
-    <string name="debt_due_today">Bugun muddati</string>
 
     <!-- Repayments -->
     <string name="repayment_title">Toʻlovni qayd etish</string>
@@ -124,13 +113,12 @@
     <string name="repayment_pay_full">Toʻliq qoldiqni toʻlash</string>
     <string name="repayment_submit">Toʻlovni qayd etish</string>
     <string name="repayment_settle">Yopilgan deb belgilash</string>
-    <string name="repayment_settled_title">Qarz yopildi</string>
-    <string name="repayment_settled_body">Qolgan summa toʻlov sifatida qayd etildi.</string>
+    <string name="repayment_settled_title">Qarzni yopasizmi?</string>
+    <string name="repayment_settled_body">Qolgan summani to‘lov sifatida qayd etish. Uni to‘lovlar tarixida ko‘rish yoki tahrirlash mumkin.</string>
     <string name="repayment_history">Toʻlovlar tarixi</string>
     <string name="repayment_no_history">Hali toʻlov qayd etilmagan</string>
     <string name="repayment_delete_title">Bu toʻlov oʻchirilsinmi?</string>
     <string name="repayment_delete_body">Qarzning qoldigʻi oʻzgaradi.</string>
-    <string name="repayment_remaining">Qoldiq %1$s</string>
 
     <!-- People -->
     <string name="people_title">Odamlar</string>
@@ -159,44 +147,18 @@
 
     <!-- Insights -->
     <string name="insights_title">Statistika</string>
-    <string name="insights_receivable">Olinadigan</string>
-    <string name="insights_payable">Toʻlanadigan</string>
-    <string name="insights_net">Sof pozitsiya</string>
-    <string name="insights_repaid">Toʻlangan</string>
     <string name="insights_counts">Soni</string>
-    <string name="insights_activity">Faollik</string>
-    <string name="insights_by_month">Oylar boʻyicha toʻlovlar</string>
+    <string name="insights_by_month">Toʻlovlar tarixi</string>
     <string name="insights_top_contacts">Eng katta qarzdorlar</string>
     <string name="insights_no_data">Hali maʼlumot yetarli emas</string>
     <string name="insights_no_data_body">Statistikani koʻrish uchun qarz va toʻlovlar qoʻshing.</string>
-    <string name="insights_chart_legend">Oylar boʻyicha toʻlovlar</string>
     <string name="insights_chart_max">Eng katta oy: %1$s</string>
-    <string name="insights_net_position">Sof Kapital Balansi</string>
-    <string name="insights_net_subtitle">Qarz qoldiqni ajratib etilgan liquid balans</string>
-    <string name="insights_repaid_this_month">Bu oyda %1$s toʻlangan</string>
-    <string name="insights_overdue_count">%1$d muddati oʻtgan</string>
-    <string name="insights_asset_exposure">Asset Expozitsiya Nisboti</string>
-    <string name="insights_exposure_subtitle">Olinadigan va toʻlanadigan bo\'lishi taqsimoti</string>
-    <string name="insights_ledger_health">Hisob Tahlili Sogʻligi</string>
-    <string name="insights_health_score">80%% Sogʻli</string>
-    <string name="insights_active_debts">Faol Qarzlar</string>
-    <string name="insights_overdue">Muddati oʻtgan</string>
-    <string name="insights_settled">Yopilgan</string>
-    <string name="insights_records_count">%1$d ta yozuv</string>
-    <string name="insights_overdue_detail">%1$d ta qarz muddatidan o\'tgan</string>
-    <string name="insights_historical_count">Tarixiy yopilgan qarzlar</string>
-    <string name="insights_receivable_subtitle">Sizga %1$d ta qarz bor</string>
-    <string name="insights_payable_subtitle">Siz %1$d ta qarz borisiz</string>
-    <string name="insights_owes_you">Sizga qarzdor</string>
-    <string name="insights_upcoming_horizon">Kelajak Muddat Gidroplani</string>
-    <string name="insights_due_in">%1$d kunda</string>
-    <string name="insights_on_device_analytics">100% Qurilma Tarafidan Analitika</string>
-    <string name="insights_privacy_footer">Barcha xarajat grafiklari, qarz pokrirligi nisboti va hamroqarzdorlar bo\'yicha metrikalar shifrlangan SQL saqlanishini foydalaningiz qurilmada hisoblansin. Hech qanday telemetriya, uchinchi rayda kuzatuvchi yoki bulut analitikasi yo\'q.</string>
+    <string name="insights_asset_exposure">Qarz qoldiqlari</string>
     <string name="insights_overdue_alert">Qarz Muddatidan O\'tgan Ogohlantirish</string>
-    <string name="insights_overdue_body">%1$d ta qarz muddatidan o\'tgan</string>
-    <string name="insights_send_reminder">Eslatma yuborish</string>
-    <string name="insights_recovery_velocity">Musbat Qaytarilish Tezligi</string>
-    <string name="insights_recovery_body">Bu oyda %1$s qaytarildi. To\'plam tezligi oldingi davriga nisbata oshdi.</string>
+    <plurals name="insights_overdue_body">
+        <item quantity="one">%1$d ta qarz muddatidan o\'tgan</item>
+        <item quantity="other">%1$d ta qarz muddatidan o\'tgan</item>
+    </plurals>
 
     <!-- Time Horizon -->
     <string name="horizon_7_days">7 Kun</string>
@@ -228,7 +190,10 @@
     <string name="settings_reminders_summary">Muddatiga yetgan qarzlar uchun mahalliy bildirishnomalar</string>
     <string name="settings_reminder_time">Eslatma vaqti</string>
     <string name="settings_due_soon">“Muddat yaqin” chegarasi</string>
-    <string name="settings_due_soon_value">Muddatdan %1$d kun oldin</string>
+    <plurals name="settings_due_soon_value">
+        <item quantity="one">Muddatdan %1$d kun oldin</item>
+        <item quantity="other">Muddatdan %1$d kun oldin</item>
+    </plurals>
     <string name="settings_data">Maʼlumotlar</string>
     <string name="settings_export_csv">Qarzlarni CSV sifatida eksport qilish</string>
     <string name="settings_export_json">Toʻliq zaxira nusxasini eksport qilish</string>
@@ -248,7 +213,6 @@
     <string name="settings_privacy_body">QarzBook barcha maʼlumotlarni shu qurilmada saqlaydi va interneta ulanmaydi. Eksport qilingan fayllar oddiy matn boʻlib, shifrlanmagan – ularni xavfsiz joyda saqlang.</string>
     <string name="settings_about">Ilova haqida</string>
     <string name="settings_about_body">Oflayn qarz hisobi. Versiya %1$s</string>
-    <string name="settings_version">Versiya</string>
 
     <!-- Notifications -->
     <string name="notification_channel_reminders">Muddat eslatmalari</string>
@@ -266,7 +230,10 @@
     <!-- Errors -->
     <string name="error_generic">Xatolik yuz berdi. Qayta urinib koʻring.</string>
     <string name="error_not_found">Bu maʼlumot endi mavjud emas.</string>
-    <string name="error_person_has_debts">Bu odamda hali %1$d ta qarz bor.</string>
+    <plurals name="error_person_has_debts">
+        <item quantity="one">Bu odamda hali %1$d ta qarz bor.</item>
+        <item quantity="other">Bu odamda hali %1$d ta qarz bor.</item>
+    </plurals>
     <string name="error_amount_not_positive">Noldan katta summa kiriting.</string>
     <string name="error_amount_too_large">Summa juda katta.</string>
     <string name="error_too_many_decimals">Bu valyutada koʻpi bilan %1$d kasr xona qoʻllanadi.</string>
@@ -289,4 +256,37 @@
         <item quantity="one">%1$d kun oʻtib ketdi</item>
         <item quantity="other">%1$d kun oʻtib ketdi</item>
     </plurals>
+    <string name="date_clear">Sanani tozalash</string>
+    <string name="balance_explanation">Sizga beriladigan puldan qarzingiz ayirilgan</string>
+    <string name="offline_note">Oflayn · Shu qurilmada saqlanadi</string>
+    <string name="brand_tagline">Har bir qarz nazoratda.</string>
+    <string name="upcoming_title">To‘lov muddatlari</string>
+    <string name="upcoming_description">Qolgan qarzlar to‘lov muddati bo‘yicha. Har bir summa o‘z valyutasida.</string>
+    <string name="upcoming_empty">Hozircha muddatli qarz yo‘q</string>
+    <string name="upcoming_empty_body">To‘lov muddati belgilangan qarzlar yopilguncha shu yerda ko‘rinadi.</string>
+    <string name="ledger_subtitle">Har bir qarz qoldig‘i bir joyda</string>
+    <string name="search_clear">Qidiruvni tozalash</string>
+    <string name="currency_all">Barcha valyutalar</string>
+    <string name="status_all">Barcha holatlar</string>
+    <string name="filters_clear">Filtrlarni tozalash</string>
+    <string name="debt_created_date">Qarz berilgan yoki olingan sana</string>
+    <string name="record_unavailable">Bu yozuv o‘chirilgan bo‘lishi mumkin. Davom etish uchun qarzlar ro‘yxatiga qayting.</string>
+    <string name="settlement_title">Qarz to‘liq yopildi</string>
+    <string name="settlement_body">%1$s bilan qarz to‘liq to‘landi. To‘lovlar tarixi quyida saqlangan.</string>
+    <string name="payment_portion">%1$d%%</string>
+    <string name="payment_after">Ushbu to‘lovdan keyingi qoldiq</string>
+    <string name="insights_subtitle">Mablag‘laringiz haqida aniq ma’lumot</string>
+    <string name="review_due_debts">Muddatli qarzlarni ko‘rish</string>
+    <string name="chart_explanation">Tanlangan davrdagi to‘lovlar oylar bo‘yicha. Yuqorida joriy qarz qoldiqlari ko‘rsatilgan.</string>
+    <string name="chart_received">Qabul qilindi</string>
+    <string name="chart_paid">Qaytarildi</string>
+    <string name="chart_point">%1$s · Qabul qilindi %2$s · Qaytarildi %3$s</string>
+    <string name="people_subtitle">Qarzlaringiz bilan bog‘liq insonlar</string>
+    <string name="settings_your_space">Shaxsiy makoningiz</string>
+    <string name="settings_space_body">QarzBook’ni o‘zingizga moslang. Qarzlaringiz shu qurilmada saqlanadi.</string>
+    <string name="settings_backup_hint">Qarzlarni eksport, zaxiralash va tiklash</string>
+    <string name="activity_type_repayment_updated">To‘lov yangilandi</string>
+    <string name="repayment_edit_title">To‘lovni tahrirlash</string>
+    <string name="language_system">Qurilma tilidan foydalanish</string>
+    <string name="error_payment_date">Qarz yaratilgan kundan bugungacha bo‘lgan to‘lov sanasini tanlang.</string>
 </resources>

@@ -18,7 +18,7 @@ object DebtCalculator {
     const val DUE_SOON_DAYS: Long = 3L
 
     /** Total amount repaid so far. */
-    fun repaidMinor(debt: Debt): Long = debt.repayments.sumOf { it.amountMinor }
+    fun repaidMinor(debt: Debt): Long = debt.repayments.fold(0L) { sum, payment -> Math.addExact(sum, payment.amountMinor) }
 
     /**
      * Remaining amount. Never negative – a repayment that would exceed the principal is rejected
@@ -65,11 +65,9 @@ object DebtCalculator {
             val status = status(debt, today)
             val current = summaries.getValue(debt.currency)
             summaries[debt.currency] = current.copy(
-                receivableMinor = current.receivableMinor +
-                    if (debt.direction == DebtDirection.LENT) outstanding else 0L,
-                payableMinor = current.payableMinor +
-                    if (debt.direction == DebtDirection.BORROWED) outstanding else 0L,
-                repaidMinor = current.repaidMinor + repaid,
+                receivableMinor = Math.addExact(current.receivableMinor, if (debt.direction == DebtDirection.LENT) outstanding else 0L),
+                payableMinor = Math.addExact(current.payableMinor, if (debt.direction == DebtDirection.BORROWED) outstanding else 0L),
+                repaidMinor = Math.addExact(current.repaidMinor, repaid),
                 activeCount = current.activeCount + if (status == DebtStatus.ACTIVE) 1 else 0,
                 overdueCount = current.overdueCount + if (status == DebtStatus.OVERDUE) 1 else 0,
                 settledCount = current.settledCount + if (status == DebtStatus.SETTLED) 1 else 0,

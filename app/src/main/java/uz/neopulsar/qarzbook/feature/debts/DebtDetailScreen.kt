@@ -18,6 +18,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Surface
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import uz.neopulsar.qarzbook.ui.components.RepaymentProgressBar
+import uz.neopulsar.qarzbook.ui.components.EmptyState
+import uz.neopulsar.qarzbook.ui.components.LoadingState
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
@@ -40,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,7 +136,20 @@ fun DebtDetailScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(QarzBookSpacing.listItemSpacing),
         ) {
-            item {
+            if (state.isLoading) item { LoadingState() }
+            if (!state.isLoading && state.debt == null && !state.deleted) item {
+                EmptyState(stringResource(R.string.error_not_found), stringResource(R.string.record_unavailable))
+            }
+            if (state.status == DebtStatus.SETTLED && state.debt != null) item {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Filled.Check, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.settlement_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.settlement_body, state.personName), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            if (state.debt != null) item {
                 QarzBookCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -155,51 +177,7 @@ fun DebtDetailScreen(
                             },
                         )
 
-                        // Repayment progress (Stitch design: progress bar + percentage)
-                        if (state.principalMinor > 0L && state.status != DebtStatus.SETTLED) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                val progressPercent = if (state.principalMinor > 0L) {
-                                    (state.repaidMinor * 100 / state.principalMinor.coerceAtLeast(1L)).toInt()
-                                } else 0
-                                Text(
-                                    text = stringResource(
-                                        R.string.debt_repaid_progress,
-                                        progressPercent,
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(4.dp)
-                                            .background(
-                                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                                shape = RoundedCornerShape(2.dp),
-                                            ),
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(
-                                                progressPercent.coerceIn(0, 100) / 100f,
-                                            )
-                                            .height(4.dp)
-                                            .background(
-                                                color = extended.positive,
-                                                shape = RoundedCornerShape(2.dp),
-                                            ),
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                            }
-                        }
+                        RepaymentProgressBar(state.repaidMinor, state.principalMinor)
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
@@ -221,7 +199,7 @@ fun DebtDetailScreen(
                                 label = stringResource(R.string.debt_repaid),
                                 value = formatMoney(state.repaidMinor, state.currency),
                                 valueColor = extended.positive,
-                                subtitle = stringResource(R.string.debt_repaid_count, state.repaymentCount),
+                                subtitle = androidx.compose.ui.res.pluralStringResource(R.plurals.debt_repaid_count, state.repaymentCount, state.repaymentCount),
                             )
                         }
 
@@ -241,11 +219,11 @@ fun DebtDetailScreen(
                 }
             }
 
-            item {
+            if (state.status != DebtStatus.SETTLED) item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = viewModel::openRepaymentSheet,
-                        enabled = state.outstandingMinor > 0L,
+                        enabled = state.outstandingMinor > 0L && !state.isSaving,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(text = stringResource(R.string.repayment_submit))
@@ -306,6 +284,9 @@ fun DebtDetailScreen(
                                     )
                                 }
                             }
+                            IconButton(onClick = { viewModel.editRepayment(repayment) }) {
+                                Icon(Icons.Filled.Edit, stringResource(R.string.common_edit))
+                            }
                             IconButton(onClick = { repaymentToDelete = repayment.id }) {
                                 Icon(
                                     imageVector = Icons.Filled.Delete,
@@ -322,16 +303,13 @@ fun DebtDetailScreen(
 
     if (state.showRepaymentSheet) {
         RepaymentSheet(
-            currency = state.currency,
-            outstandingMinor = state.outstandingMinor,
-            amountError = state.amountError?.asString(),
+            state = state,
             onDismiss = viewModel::closeRepaymentSheet,
-            onSubmit = { amount, date, note ->
-                viewModel.addRepayment(amount, date, note) {}
-            },
-            onPayFull = { amount, date, note ->
-                viewModel.addRepayment(amount, date, note) {}
-            },
+            onAmount = viewModel::setRepaymentAmount,
+            onDate = viewModel::setRepaymentDate,
+            onNote = viewModel::setRepaymentNote,
+            onPortion = viewModel::choosePortion,
+            onSubmit = viewModel::submitRepayment,
         )
     }
 
@@ -350,6 +328,7 @@ fun DebtDetailScreen(
 
     if (showSettleDialog) {
         ConfirmDialog(
+            destructive = false,
             title = stringResource(R.string.repayment_settled_title),
             body = stringResource(R.string.repayment_settled_body),
             confirmLabel = stringResource(R.string.repayment_settle),
@@ -380,84 +359,44 @@ fun DebtDetailScreen(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RepaymentSheet(
-    currency: uz.neopulsar.qarzbook.domain.model.Currency,
-    outstandingMinor: Long,
-    amountError: String?,
+fun RepaymentSheet(
+    state: DebtDetailUiState,
     onDismiss: () -> Unit,
-    onSubmit: (String, LocalDate, String) -> Unit,
-    onPayFull: (String, LocalDate, String) -> Unit,
+    onAmount: (String) -> Unit,
+    onDate: (LocalDate?) -> Unit,
+    onNote: (String) -> Unit,
+    onPortion: (Int) -> Unit,
+    onSubmit: () -> Unit,
 ) {
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var amount by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    var note by remember { mutableStateOf("") }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = QarzBookSpacing.screenHorizontalMargin)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.repayment_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = stringResource(
-                    R.string.repayment_remaining,
-                    formatMoney(outstandingMinor, currency),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MoneyInputField(
-                value = amount,
-                onValueChange = { amount = it },
-                label = stringResource(R.string.repayment_amount),
-                currency = currency,
-                isError = amountError != null,
-                supportingText = amountError,
-            )
-            DatePickerField(
-                value = date,
-                onValueChange = { date = it ?: date },
-                label = stringResource(R.string.repayment_date),
-                clearable = false,
-            )
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(R.string.repayment_note)) },
-                minLines = 1,
-                maxLines = 3,
-            )
-            TextButton(
-                onClick = {
-                    val full = uz.neopulsar.qarzbook.domain.money.MoneyParser.toMajorString(
-                        outstandingMinor,
-                        currency,
-                    )
-                    onPayFull(full, date, note)
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.repayment_pay_full))
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(if (state.editingRepaymentId == null) R.string.repayment_title else R.string.repayment_edit_title), style = MaterialTheme.typography.headlineSmall)
+            Text(state.personName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LabeledValue(stringResource(R.string.debt_outstanding), formatMoney(state.availableForPayment, state.currency))
+            MoneyInputField(state.repaymentAmount, onAmount, stringResource(R.string.repayment_amount), currency = state.currency,
+                isError = state.amountError != null, supportingText = state.amountError?.asString(), enabled = !state.isSaving)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(25, 50, 100).forEach { portion ->
+                    FilterChip(selected = false, onClick = { onPortion(portion) }, enabled = !state.isSaving,
+                        label = { Text(if (portion == 100) stringResource(R.string.repayment_pay_full) else stringResource(R.string.payment_portion, portion)) })
+                }
             }
-            Button(
-                onClick = { onSubmit(amount, date, note) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.repayment_submit))
+            state.previewRemaining?.let { remaining ->
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.payment_after), style = MaterialTheme.typography.labelLarge)
+                        Text(formatMoney(remaining, state.currency), style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
             }
+            DatePickerField(state.repaymentDate, onDate, stringResource(R.string.repayment_date), clearable = false)
+            OutlinedTextField(state.repaymentNote, onNote, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.repayment_note)) }, maxLines = 3, enabled = !state.isSaving)
+            state.generalError?.let { InfoNote(it.asString(), isWarning = true) }
+            Button({ focusManager.clearFocus(); keyboard?.hide(); onSubmit() }, Modifier.testTag("repayment-submit").fillMaxWidth().heightIn(min = 52.dp), enabled = !state.isSaving) { Text(stringResource(if (state.editingRepaymentId == null) R.string.repayment_submit else R.string.common_save)) }
         }
     }
 }

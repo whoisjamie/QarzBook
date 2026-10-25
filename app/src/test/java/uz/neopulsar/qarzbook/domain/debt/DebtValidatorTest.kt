@@ -51,6 +51,15 @@ class DebtValidatorTest {
     }
 
     @Test
+    fun `payment date is between debt creation and today inclusive`() {
+        val today = createdOn.plusDays(7)
+        assertNull(DebtValidator.validatePaymentDate(createdOn, createdOn, today))
+        assertNull(DebtValidator.validatePaymentDate(createdOn, today, today))
+        assertEquals(DebtValidationError.PAYMENT_DATE_INVALID, DebtValidator.validatePaymentDate(createdOn, createdOn.minusDays(1), today))
+        assertEquals(DebtValidationError.PAYMENT_DATE_INVALID, DebtValidator.validatePaymentDate(createdOn, today.plusDays(1), today))
+    }
+
+    @Test
     fun `a repayment may not exceed the outstanding balance`() {
         assertEquals(
             DebtValidationError.REPAYMENT_EXCEEDS_OUTSTANDING,

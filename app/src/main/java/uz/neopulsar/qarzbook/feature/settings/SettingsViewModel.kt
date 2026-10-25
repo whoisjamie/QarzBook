@@ -100,8 +100,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Exports the ledger as a CSV table into the document the user picked. */
     fun exportCsv(uri: Uri) {
+        if (_state.value.isBusy) return
+        _state.update { it.copy(isBusy = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isBusy = true) }
             runCatching { exportService.exportCsv(uri) }
                 .onSuccess {
                     _state.update {
@@ -124,8 +125,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Writes a full backup into the document the user picked. */
     fun exportBackup(uri: Uri) {
+        if (_state.value.isBusy) return
+        _state.update { it.copy(isBusy = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isBusy = true) }
             runCatching { exportService.exportBackup(uri) }
                 .onSuccess {
                     _state.update {
@@ -148,8 +150,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Imports a backup that the user picked. */
     fun importBackup(uri: Uri, mode: ImportMode) {
+        if (_state.value.isBusy) return
+        _state.update { it.copy(isBusy = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isBusy = true) }
             runCatching { exportService.importBackup(uri, mode) }
                 .onSuccess { summary ->
                     _state.update {

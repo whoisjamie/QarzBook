@@ -11,6 +11,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Button
+import uz.neopulsar.qarzbook.ui.asString
+import uz.neopulsar.qarzbook.ui.components.InfoNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +48,7 @@ fun PersonDetailScreen(
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
     onOpenDebt: (Long) -> Unit,
+    onAddDebt: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PersonDetailViewModel = hiltViewModel(),
 ) {
@@ -61,13 +65,13 @@ fun PersonDetailScreen(
             title = person?.name.orEmpty(),
             onBack = onBack,
             actions = {
-                IconButton(onClick = { onEdit(personId) }) {
+                IconButton(onClick = { onEdit(personId) }, enabled = person != null) {
                     Icon(
                         imageVector = Icons.Filled.Edit,
                         contentDescription = stringResource(R.string.common_edit),
                     )
                 }
-                IconButton(onClick = viewModel::requestDelete) {
+                IconButton(onClick = viewModel::requestDelete, enabled = person != null) {
                     Icon(
                         imageVector = Icons.Filled.Delete,
                         contentDescription = stringResource(R.string.common_delete),
@@ -81,15 +85,22 @@ fun PersonDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = QarzBookSpacing.screenHorizontalMargin),
+                .padding(horizontal = QarzBookSpacing.screenHorizontalMargin).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(QarzBookSpacing.listItemSpacing),
         ) {
-            QarzBookCard(modifier = Modifier.fillMaxWidth()) {
+            if (state.isLoading) uz.neopulsar.qarzbook.ui.components.LoadingState()
+            if (!state.isLoading && person == null && !state.deleted) {
+                uz.neopulsar.qarzbook.ui.components.EmptyState(stringResource(R.string.error_not_found), stringResource(R.string.record_unavailable))
+            }
+            if (person != null) QarzBookCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    InitialsAvatar(name = person?.name.orEmpty())
+                    InitialsAvatar(name = person.name)
+                    Text(person.name, style = MaterialTheme.typography.titleLarge)
+                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.plurals_debt_count, state.debts.size, state.debts.size),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     person?.phone?.takeIf { it.isNotBlank() }?.let { phone ->
                         Text(
                             text = phone,
@@ -107,6 +118,8 @@ fun PersonDetailScreen(
                 }
             }
 
+            state.generalError?.let { InfoNote(it.asString(), isWarning = true) }
+            Button(onClick = onAddDebt, modifier = Modifier.fillMaxWidth(), enabled = person != null) { Text(stringResource(R.string.debts_add)) }
             if (state.balances.isNotEmpty()) {
                 SectionHeader(title = stringResource(R.string.person_totals))
                 state.balances.forEach { balance ->

@@ -71,7 +71,7 @@ class PeopleViewModel @Inject constructor(
         val filteredPeople = if (currentQuery.isBlank()) {
             people
         } else {
-            people.filter { it.name.contains(currentQuery, ignoreCase = true) }
+            people.filter { it.name.contains(currentQuery, ignoreCase = true) || it.phone?.contains(currentQuery, ignoreCase = true) == true }
         }
 
         val items = filteredPeople.map { person ->
@@ -86,8 +86,8 @@ class PeopleViewModel @Inject constructor(
         // Apply direction filter
         val filteredByDirection = when (currentFilter) {
             PeopleFilter.ALL -> items
-            PeopleFilter.DEBTORS -> items.filter { it.balances.any { it.netMinor > 0L } }
-            PeopleFilter.CREDITORS -> items.filter { it.balances.any { it.netMinor < 0L } }
+            PeopleFilter.DEBTORS -> items.filter { it.balances.any { it.lentMinor > 0L } }
+            PeopleFilter.CREDITORS -> items.filter { it.balances.any { it.borrowedMinor > 0L } }
         }
 
         PeopleUiState(

@@ -253,6 +253,36 @@ class LedgerExportServiceTest {
         deleteDocument(uri)
     }
 
+
+    @Test fun replacementPreservesIdsDatesAndHistory() = runTest {
+        val person = personRepository.upsertPerson(Person(name = "Backup fixture"))
+        val debt = debtRepository.createDebt(person, DebtDirection.LENT, Currency.UZS, 100_000, LocalDate.of(2026, 3, 1), null, null)
+        debtRepository.addRepayment(debt, 30_000, LocalDate.of(2026, 3, 5), null)
+        val originalPeople = personRepository.observePeople().first()
+        val originalDebts = debtRepository.observeDebts().first()
+        val originalHistory = database.activityEventDao().getAll()
+        val uri = createDocument("qarzbook-roundtrip.json", "application/json")
+        try {
+            service.exportBackup(uri)
+            service.importBackup(uri, ImportMode.REPLACE)
+            assertEquals(originalPeople, personRepository.observePeople().first())
+            assertEquals(originalDebts, debtRepository.observeDebts().first())
+            assertEquals(originalHistory, database.activityEventDao().getAll())
+            service.importBackup(uri, ImportMode.APPEND)
+            assertEquals(2, personRepository.observePeople().first().size)
+            assertEquals(2, debtRepository.observeDebts().first().size)
+            assertEquals(originalHistory.size * 2, database.activityEventDao().getAll().size)
+        } finally { deleteDocument(uri) }
+    }
+    @Test fun incompleteBackupCannotWipeTheLedger() = runTest {
+        personRepository.upsertPerson(Person(name = "Keep me"))
+        val uri = createDocument("qarzbook-incomplete.json", "application/json", """{"format":"qarzbook-backup","version":1}""")
+        try {
+            assertTrue(runCatching { service.importBackup(uri, ImportMode.REPLACE) }.isFailure)
+            assertEquals("Keep me", personRepository.observePeople().first().single().name)
+        } finally { deleteDocument(uri) }
+    }
+
     private fun createDocument(name: String, mimeType: String, content: String? = null): android.net.Uri {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)

@@ -1,119 +1,90 @@
-# QarzBook — Implementation Status
+# QarzBook — implementation status
 
-| Field | Value |
-|---|---|
-| Last updated | 2026-10-23 |
-| Session type | Autonomous continuation — M6 UI/UX improvements & Stitch design alignment |
-| Repository root | `/Users/jamshidbekboynazarov/MySpace/AndroidApplications/QarzBook` |
-| Overall state | **M0–M6 complete.** All milestones implemented and verified: foundation, financial engine, functional screens, insights/activity/reminders, settings/export/import, quality audit, Play readiness & portfolio documentation, UI/UX improvements. |
-| Overall build health | Green. `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `assembleRelease`, `lintRelease`, `connectedDebugAndroidTest` all pass — including R8 minification and resource shrinking. |
-| Git status | Clean — 4 commits on `main` |
-| Next stage | Ready for developer's signing keystore + Google Play submission |
+Updated: 2026-10-25. Modernization implemented and verified on the review emulator.
 
----
+## Scope and preserved conventions
 
-## 1. Verification log — commands actually executed
+Reviewed the existing project, specification, prompts, build configuration, tests, database, localization, privacy configuration, and all nine distinct supplied Stitch designs. The smaller archive duplicates four designs. Design copy is reference material, not authorization for network features or unsupported security promises.
 
-All commands were run from the repository root with the checked-in Gradle wrapper.
+The newer purple brand takes precedence over the older emerald specification. Existing Android Studio project, namespace/application ID, Gradle wrapper, signing setup, Room schema v1, single module, Hilt, Navigation Compose, DataStore, and WorkManager are retained. No backend, account system, analytics, or runtime network dependency was added. No commits were created. Existing untracked `.idea` files were left alone.
 
-| # | Command | Result |
-|---|---|---|
-| 1 | `./gradlew --version` | Gradle 9.8.0 · Kotlin 2.2.10 · Compose BOM 2026.02.01 · macOS aarch64 |
-| 2 | `./gradlew :app:assembleDebug --console=plain` | **BUILD SUCCESSFUL** |
-| 3 | `./gradlew :app:testDebugUnitTest --console=plain` | **BUILD SUCCESSFUL** — 56 tests, 0 failures (MoneyParser 12, MoneyFormatter 5, DebtValidator 7, DebtCalculator 12, LedgerCsv 4, LedgerBackupValidator 9, LedgerBackupCodec 6, ExampleUnitTest 1) |
-| 4 | `./gradlew :app:lintDebug --console=plain` | **BUILD SUCCESSFUL** — 0 errors |
-| 5 | `./gradlew :app:lintRelease --console=plain` | **BUILD SUCCESSFUL** — 0 errors |
-| 6 | `./gradlew :app:assembleRelease --console=plain` | **BUILD SUCCESSFUL** — R8 minified release APK (signing config required by developer) |
+Working Hilt/single-module/JUnit4 conventions take precedence over generic skill examples suggesting Koin, module splitting, or JUnit5. The original status file is preserved in `PREVIOUS_IMPLEMENTATION_STATUS.md`; historical claims there are not fresh verification.
 
----
+## Completed product changes
 
-## 2. Milestone status
+| Area | Implemented behavior |
+| --- | --- |
+| Design system | Restrained purple light/dark surfaces, consistent card borders/radii/spacing, full-value monetary text, accessible section headings, improved startup/launcher icon and native Insights icon. |
+| Dashboard | Correct lend/borrow actions, adaptive stacked actions and balance tiles on narrow/large-font layouts, currency-scoped totals/lists, useful links to due dates and activity, unique keys when the same debt appears in multiple sections. |
+| Ledger | Name/note search, direction/status/currency filters, clear filters, meaningful sorting, real loading/empty/no-result states. Amount sorting groups currencies instead of comparing incompatible values. |
+| Debt forms | Scrollable with keyboard insets; explicit person selection; correct navigation direction/person arguments; original creation date for historical entries; saved draft fields; save opens the new debt detail. Owner is visibly locked during edits because the existing repository does not transfer debts between people. |
+| Debt details | Safe zero/full progress, complete monetary values, explicit settlement state, payment history, guarded mutations and destructive confirmations. |
+| Repayments | Partial/full payments, 25/50/full draft presets, balance preview, editable payment amount/date/note, retained drafts, overpayment/date validation, consistent activity and balance updates. Full preset requires submission. |
+| People | Name/phone search, useful directory counts, lent/borrowed filters based on direction-specific outstanding amounts, visible errors, person-scoped Add debt action. |
+| Due dates | New Upcoming screen showing unsettled dated debts, date ordering, overdue/due-soon distinction. Statuses refresh on foreground entry and around midnight without a database write. Clock follows system time-zone changes. |
+| Insights | Real per-currency exposure chart, separate received/paid series, inclusive 7/30-day and 6/12-month windows across month/year boundaries, currency-isolated results, clickable people/debts. Removed fabricated metrics and no-op actions. |
+| Settings | Separate General, Theme, Reminders, Data, and Privacy pages; system/English/Uzbek language selection; accurate onboarding selection; export/import busy state; honest local-storage and plaintext-export copy. |
+| Localization | English/Uzbek keys and format arguments match; proper plural resources for debt/payment counts and reminder intervals. Both languages remain bundled for offline language switching. |
 
-| Milestone | Scope | State | Evidence |
-|---|---|---|---|
-| **M0 — Foundation** | Deps (Nav, Hilt, Room+KSP, DataStore, WorkManager, coroutines); QarzBook light/dark theme; NavHost + bottom nav; DataStore prefs; splash→onboarding-vs-home; empty screens; EN/uz strings; values-night; backup disabled | **DONE** | `libs.versions.toml`, `QarzBookApplication.kt`, `QarzBookNavHost.kt`, `QarzBookTheme`, `DataStorePreferencesRepository`, `StartScreen`, `SettingsScreen`, `res/values-uz/`, `allowBackup="false"` |
-| **M1 — Financial engine & persistence** | Room entities/DAOs/migrations; Long minor-unit money; repositories with StateFlow; atomic repayment; validation; derived status; deletion policy | **DONE** | `QarzBookDatabase`, 4 DAOs, `DebtRepositoryImpl`, `PersonRepositoryImpl`, `DebtCalculator`, `DebtValidator`, `MoneyParser`, `MoneyFormatter` |
-| **M2 — Functional screens** | Home, Debts (search/filter/sort), Add/Edit Debt, Debt Detail, Repayment sheet, settlement, People, Person detail, Add/Edit Person | **DONE** | All feature screens + ViewModels connected to real Room data |
-| **M3 — Insights, activity, reminders** | Insights + Canvas chart + counts + top contacts; activity log; WorkManager reminder worker; POST_NOTIFICATIONS | **DONE** | `InsightsScreen`, `ActivityScreen`, `DueDateReminderWorker`, `ReminderScheduler`, `ReminderNotifier` |
-| **M4 — Settings, localization, backup** | Settings screen; EN/uz strings; CSV + JSON export/import via SAF; transactional import validation; privacy copy | **DONE** | `SettingsScreen`, `LedgerBackup`, `LedgerCsv`, `LedgerBackupCodec`, `LedgerBackupValidator`, `LedgerExportService` |
-| **M5 — Quality & regression audit** | Bug sweep, a11y/insets/keyboard, migration tests, placeholder removal, README, Stitch design alignment | **DONE** | Defect fixed: PersonDetailScreen delete confirmation dialog. UI aligned with Stitch references across all 9 screens. 56 unit tests pass, lint 0 errors. |
-| **M6 — Play readiness & portfolio** | Icon, versionCode, permission minimization, data-safety, store listing, reproducible build | **DONE** | App icon (emerald + white "Q"), proguard-rules.pro, R8 minification + shrinkResources enabled, PRIVACY_POLICY.md, STORE_LISTING.md, IMPLEMENTATION_STATUS.md, README.md |
+## Completed correctness and backup changes
 
----
+- Fixed UTC date-picker conversion, stale date-derived statuses, invalid zero-weight progress, duplicate lazy-list keys, and forms that could lose drafts on recreation.
+- Exact integer parsing rejects malformed punctuation grouping and excess decimal precision; invalid typed characters are no longer silently stripped into a different amount.
+- Checked currency-total capacity prevents aggregate `Long` overflow. Financial percentages/presets use exact intermediate arithmetic; floating point is confined to chart drawing.
+- Debt edits cannot set a due date before creation, reduce principal below repayments, or change currency after repayments. Payment edits validate available balance excluding the existing payment. Repository mutations remain transactional.
+- JSON backup v2 retains record IDs, timestamps, and audit history. Replace preserves IDs; Append allocates/remaps IDs. Version 1 imports remain readable.
+- Backup parsing rejects missing arrays, fractional/overflowing integers, invalid dates/references/IDs, unknown currencies/directions, and overpaid debts before a transaction commits. A damaged Replace leaves the ledger intact.
+- Backup/CSV snapshots are transactionally consistent. Import has a 20-million-character limit. Preferences intentionally remain device-local. Appending the same backup twice intentionally creates duplicate records.
+- Cloud backup remains disabled and unnecessary permissions remain absent. No app-managed encryption or app lock is claimed.
 
-## 3. Defects fixed
+## Verification
 
-| ID | Severity | Description | Fix |
-|---|---|---|---|
-| **D-01** | Medium | `PersonDetailScreen` called `viewModel::requestDelete` but never rendered a confirmation dialog, so tapping delete did nothing visible. Also did not navigate back after deletion. | Added `ConfirmDialog` rendering driven by `state.showDeleteDialog`, wired to `viewModel.dismissDelete()` / `viewModel.deletePerson(deleteDebts = true)`, and `LaunchedEffect(state.deleted)` → `onBack()`. |
+Final combined command completed successfully:
 
----
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest :app:assembleRelease :app:lintRelease --console=plain
+```
 
-## 4. UI/UX improvements aligned with Stitch design references (Emerald Ledger)
+Result: **BUILD SUCCESSFUL in 1m 36s**, 149 actionable tasks (53 executed, 96 up-to-date).
 
-Reviewed all Stitch reference screenshots in `~/Desktop/stitch_qarzbook_personal_debt_tracker/` and implemented:
+- JVM: **73 tests, 0 failures, 0 errors, 0 skipped** across 11 suites.
+- Emulator: **26 tests, 0 failures, 0 errors, 0 skipped**.
+- Debug and release lint: **0 errors, 12 warnings each**. Per variant: 1 redundant label, 1 AGP update advisory, 2 Gradle dependency advisories, 2 newer-version advisories, 4 unused resources, and 2 KTX suggestions. No toolchain-wide upgrade was made.
+- `git diff --check`: passed.
+- English and Uzbek: 232 matching named resources and resource types; format-argument parity checked during implementation.
+- Merged manifest reviewed: no internet, contacts, or broad storage permission; cloud backup remains disabled.
 
-| Area | Change |
-|------|--------|
-| `ui/theme/Color.kt` | Replaced emerald green palette with purplish gradient colors: Light primary #6B21A8, Dark primary #B37FE0, complementary positive/negative money colors |
-| `ui/theme/Theme.kt` | Updated Material3 ColorScheme with new purplish tokens; added `GradientBackground()` composable with subtle gradient overlay |
-| `feature/onboarding/OnboardingScreen.kt` | Content now vertically centered using `Arrangement.Center`; added gradient background; improved visual hierarchy |
-| `feature/debts/AddEditDebtScreen.kt` | Removed `verticalScroll` that was interfering with input focus; removed `rememberScrollState()` import; input fields now work properly with keyboard |
-| `ui/components/Inputs.kt` | Removed unused `FocusRequester` from `MoneyInputField`; `OutlinedTextField` handles focus natively |
+Artifacts: [`app-debug.apk`](../app/build/outputs/apk/debug/app-debug.apk), [`app-release-unsigned.apk`](../app/build/outputs/apk/release/app-release-unsigned.apk), and [screenshot gallery](screenshots/index.html). See [UI review notes](UI_REVIEW.md) for capture conditions.
 
-### Fixes
-- **Input field typing:** Removed `verticalScroll(rememberScrollState())` from `AddEditDebtScreen` which was interfering with keyboard focus when the soft keyboard is open. Text input fields now work correctly.
-- **Onboarding layout:** Content is now vertically centered instead of top-aligned, creating a balanced, premium look on all screen sizes.
-- **Color scheme:** Replaced emerald green (#176B52) with purplish gradient (#6B21A8 → #8B5CF6 light, #B37FE0 dark) as requested.
+Emulator: dedicated `QarzBook_UI_Review`, Android 16 / API 36.1, arm64, Pixel 6 profile. Unit/instrumented test fixtures are never inserted by production startup. UI tests create and remove their own person/debt through the interface; component fixtures never touch Room.
 
----
+Checks include money parsing/formatting, domain invariants, date/time-zone rollover, chart range boundaries, backup compatibility/validation, Room mutations and rollback, full create → overpayment rejection → partial repayment → edit → settlement → filter/person cleanup flow, activity recreation with drafts, duplicate dashboard section keys, narrow layouts, large text, and light/dark/Uzbek rendering. Settings language/theme round-trip is part of the UI flow.
 
-## 4. Known limitations / open questions
+During verification, the old Espresso runner failed on the modern emulator's removed reflective input API. Only Android test dependencies were updated to stable Espresso 3.7.0 / AndroidX test JUnit 1.3.0, following the [official AndroidX Test release notes](https://developer.android.com/jetpack/androidx/releases/test). UI selectors were corrected to target the repayment sheet and selectable filter chip rather than background buttons or matching debt cards. A real narrow/large-font action-wrapping issue was found by screenshot inspection and fixed.
 
-1. **Version control (F-01)** — The project is not under version control (`git init` not yet run). AGENTS.md says no commits unless asked.
-2. **README.md** — Created. Covers scope, architecture, setup, commands, screenshots, permissions, known limitations.
-3. **Release signing** — No keystore exists; `assembleRelease` produces an unsigned artifact. Developer must supply their own signing config.
-4. **App lock (BiometricPrompt)** — Explicitly deferred post-MVP per AGENTS.md / QARZBOOK_SPEC.md.
-5. **Instrumented tests** — Only the template `ExampleInstrumentedTest` plus `LedgerRepositoryTest` and `LedgerExportServiceTest` exist. Room migration tests could be added using the exported schema in `app/schemas/`.
-6. **App lock / Biometric & PIN Lock, Privacy Screen toggles** — Shown in Stitch `settings_privacy` but explicitly deferred post-MVP per AGENTS.md.
-7. **Custom numeric keypad, preset % chips, live balance impact preview** — Shown in Stitch `record_repayment` but not yet implemented. Current repayment sheet uses standard text input with exact BigDecimal parsing.
-8. **Privacy mask toggle** — Shown in Stitch `debt_details` but not yet implemented. Current implementation shows all amounts visibly.
-9. **App icon on pre-26 devices** — The adaptive icon (emerald + "Q") is used on API 26+. On pre-26 devices, the default mipmap resources may still show; legacy mipmap webp files should be replaced with branded assets before Play submission.
-10. **Release signing** — `assembleRelease` produces a signed-ready APK but requires the developer's own keystore config in `app/build.gradle.kts` signing block.
+## In progress / blockers
 
----
+No implementation or verification task is currently in progress. No build blocker remains. Release acceptance items are listed below; the unsigned APK is not a published or signed release.
 
-## 5. Change log
+## Changed-file map
 
-| Date | Session | Change |
-|---|---|---|
-| 2026-10-21 | Prompt 00 audit | Created `docs/IMPLEMENTATION_STATUS.md`. Audited template-only repo. |
-| 2026-10-22 | Autonomous continuation | Verified full implementation state (M0–M4 already complete in source). Fixed PersonDetailScreen delete dialog defect. Aligned UI with Stitch design references across Home, Debts, Debt Detail, People, Insights screens. Added 30+ string resources. 56 unit tests pass, lint 0 errors. Updated `docs/IMPLEMENTATION_STATUS.md` and created `README.md`. |
-| 2026-10-22 | M6 Play readiness | Created emerald-branded app icon (background + white "Q" foreground), added `proguard-rules.pro`, enabled R8 minification + resource shrinking for release, created `PRIVACY_POLICY.md` and `STORE_LISTING.md`. All builds (debug/release, test/lint) pass with 0 errors. |
+- `ui/theme`, `ui/components`, `ui/QarzBookApp.kt`, launcher resources: shared appearance and responsive UI.
+- `feature/home`, `debts`, `people`, `insights`, `upcoming`, `activity`, `settings`, `onboarding`, and `navigation`: screens, interactions, state, and routes.
+- `core/time`, `MainActivity.kt`, and `di/RepositoryModule.kt`: local-date refresh and clock wiring.
+- `domain/debt`, `domain/money`, domain models/repositories, `data/repository`, and DAO files: financial invariants, payment edits, and transactional access.
+- `data/export`: versioned backup compatibility, validation, ID mapping, and consistent snapshots.
+- `data/prefs`, locale wrappers, English/Uzbek resources, and `app/build.gradle.kts`: system locale and offline language availability.
+- Unit and Android test source trees plus `gradle/libs.versions.toml`: regression coverage and compatible Android test dependencies.
+- `README.md`, this report, `UI_REVIEW.md`, screenshot gallery, and preserved previous report: handoff documentation.
 
----
+## Pending / limitations
 
-## 6. Files changed in this session
+- Signed physical-device acceptance and publishing remain developer-owned. Unsigned release output is not a Play submission.
+- Android 24–35/37 device coverage, tablets, landscape, TalkBack, OEM power-saving behavior, and long-running reminder delivery require device QA; emulator tests do not establish these.
+- Reminders use WorkManager and are best effort, not exact alarms. No automatic external messaging is implemented.
+- App lock and app-managed database encryption remain post-MVP. Manual exports are plaintext. No sync or FX conversion is provided; supported currencies remain UZS/USD/EUR.
+- Version 1 backups cannot recover metadata absent from their original format.
 
-**Modified:**
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/people/PersonDetailScreen.kt` — Added delete confirmation dialog + post-delete navigation
-- `app/src/main/java/uz/neopulsar/qarzbook/ui/components/DebtCard.kt` — Added repayment progress bar
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/debts/DebtDetailScreen.kt` — Added progress bar, two-column sub-metrics
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/debts/DebtDetailViewModel.kt` — Added `repaymentCount` to UI state
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/home/HomeScreen.kt` — Added quick action buttons
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/people/PeopleScreen.kt` — Added filter pills
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/people/PeopleViewModel.kt` — Added `PeopleFilter` enum + filtering
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/insights/InsightsScreen.kt` — Major Stitch-aligned enhancement
-- `app/src/main/java/uz/neopulsar/qarzbook/feature/insights/InsightsViewModel.kt` — Added `TimeHorizon`, `UpcomingDebt`, horizon-aware computation
-- `app/src/main/java/uz/neopulsar/qarzbook/app/build.gradle.kts` — Enabled R8 minification + shrinkResources + proguard for release
-- `app/src/main/res/drawable/ic_launcher_background.xml` — Emerald #176B52 background (replaced default Android robot)
-- `app/src/main/res/drawable/ic_launcher_foreground.xml` — White "Q" glyph foreground (replaced default Android robot)
-- `app/src/main/res/values/strings.xml` — Added 30+ new strings
-- `app/src/main/res/values-uz/strings.xml` — Added Uzbek translations
+## Next recommended milestone
 
-**Created:**
-- `app/proguard-rules.pro` — R8 keep rules for Hilt, Room, DataStore, Navigation, Coroutines, Gson
-- `README.md` — Project README with scope, architecture, build commands, permissions, privacy, known limitations
-- `PRIVACY_POLICY.md` — Privacy policy for Play Store listing
-- `STORE_LISTING.md` — Store listing draft with short/full description, screenshots checklist, feature graphic specs
-- `docs/IMPLEMENTATION_STATUS.md` — Rewritten to reflect actual implementation state
+Install the debug build on a physical device for acceptance, then supply release signing and perform signed release testing. Optional app lock should be a separate, genuinely enforced feature after this acceptance pass.

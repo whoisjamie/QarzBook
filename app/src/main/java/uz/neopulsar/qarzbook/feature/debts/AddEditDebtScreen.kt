@@ -1,5 +1,10 @@
 package uz.neopulsar.qarzbook.feature.debts
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import uz.neopulsar.qarzbook.ui.components.LoadingState
+import uz.neopulsar.qarzbook.ui.components.OfflineNote
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,15 +56,17 @@ import uz.neopulsar.qarzbook.ui.theme.QarzBookSpacing
 @Composable
 fun AddEditDebtScreen(
     onBack: () -> Unit,
-    onSaved: () -> Unit,
+    onSaved: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AddEditDebtViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     var showNewPersonDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.saved) {
-        if (state.saved) onSaved()
+        if (state.saved) state.savedDebtId?.let(onSaved)
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -72,11 +79,14 @@ fun AddEditDebtScreen(
 
         Column(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = QarzBookSpacing.screenHorizontalMargin),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (state.isLoading) LoadingState()
             Text(
                 text = stringResource(R.string.debt_direction_label),
                 style = MaterialTheme.typography.titleSmall,
@@ -105,13 +115,14 @@ fun AddEditDebtScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PersonPicker(
                     people = state.people,
+                    enabled = !state.isEditing && !state.isSaving,
                     selectedId = state.personId,
                     onSelect = viewModel::selectPerson,
                     label = stringResource(R.string.debt_person_label),
                     placeholder = stringResource(R.string.debt_select_person),
                     errorText = state.personError?.asString(),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!state.isEditing) Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { showNewPersonDialog = true }) {
                         Icon(
                             imageVector = Icons.Filled.Person,
@@ -151,6 +162,12 @@ fun AddEditDebtScreen(
                 }
             }
 
+            if (!state.isEditing) DatePickerField(
+                value = state.createdOn,
+                onValueChange = viewModel::setCreatedDate,
+                label = stringResource(R.string.debt_created_date),
+                clearable = false,
+            )
             DatePickerField(
                 value = state.dueOn,
                 onValueChange = viewModel::setDueDate,
@@ -171,14 +188,16 @@ fun AddEditDebtScreen(
             }
 
             Button(
-                onClick = viewModel::save,
-                enabled = !state.isSaving,
+                onClick = { focusManager.clearFocus(); keyboard?.hide(); viewModel.save() },
+                enabled = !state.isSaving && !state.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 24.dp),
+                    .padding(top = 8.dp)
+                    .heightIn(min = 52.dp),
             ) {
                 Text(text = stringResource(R.string.common_save))
             }
+            OfflineNote()
         }
     }
 

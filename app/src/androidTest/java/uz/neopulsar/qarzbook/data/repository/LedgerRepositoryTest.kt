@@ -315,4 +315,20 @@ class LedgerRepositoryTest {
         assertEquals(1, debts.size)
         assertEquals(100_000L, debts.first().principalMinor)
     }
+
+    @Test fun editingAPaymentRecalculatesBalanceAndRejectsOverpayment() = runTest {
+        val person = personRepository.upsertPerson(Person(name = "Review fixture"))
+        val debt = debtRepository.createDebt(person, DebtDirection.LENT, Currency.UZS, 100_000, createdOn, null, null)
+        val payment = debtRepository.addRepayment(debt, 30_000, createdOn, null)
+        debtRepository.updateRepayment(payment, 70_000, createdOn, "Corrected")
+        assertEquals(30_000L, uz.neopulsar.qarzbook.domain.debt.DebtCalculator.outstandingMinor(debtRepository.getDebt(debt)!!))
+        assertTrue(runCatching { debtRepository.updateRepayment(payment, 100_001, createdOn, null) }.exceptionOrNull() is InvalidDebtOperation)
+        assertEquals(70_000L, debtRepository.getDebt(debt)!!.repayments.single().amountMinor)
+    }
+    @Test fun editingDueDateBeforeCreationIsRejected() = runTest {
+        val person = personRepository.upsertPerson(Person(name = "Review fixture"))
+        val debt = debtRepository.createDebt(person, DebtDirection.LENT, Currency.UZS, 100_000, createdOn, null, null)
+        assertTrue(runCatching { debtRepository.updateDebt(debt, DebtDirection.LENT, Currency.UZS, 100_000, createdOn.minusDays(1), null) }.exceptionOrNull() is InvalidDebtOperation)
+        assertNull(debtRepository.getDebt(debt)!!.dueOn)
+    }
 }

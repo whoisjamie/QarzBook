@@ -18,7 +18,7 @@ class LocaleCache(context: Context) {
 
     /** Last known language tag, e.g. `en` or `uz-Latn`. */
     var localeTag: String
-        get() = preferences.getString(KEY_LOCALE, null) ?: UserPreferences.DEFAULT_LOCALE
+        get() = preferences.getString(KEY_LOCALE, null) ?: UserPreferences.SYSTEM_LOCALE
         set(value) {
             preferences.edit().putString(KEY_LOCALE, value).apply()
         }

@@ -28,6 +28,12 @@ class LedgerBackupValidatorTest {
     ) = LedgerBackup(people = people, debts = debts, repayments = repayments)
 
     @Test
+    fun `a payment before the debt existed is rejected`() {
+        val invalid = backup(repayments = listOf(BackupRepayment(0, 1000, createdOn.minusDays(1))))
+        assertTrue(LedgerBackupValidator.validate(invalid).any { it.contains("date precedes") })
+    }
+
+    @Test
     fun `a valid backup has no problems`() {
         assertTrue(LedgerBackupValidator.validate(backup()).isEmpty())
     }

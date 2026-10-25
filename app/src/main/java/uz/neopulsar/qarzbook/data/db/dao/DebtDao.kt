@@ -15,6 +15,12 @@ import kotlinx.coroutines.flow.Flow
 interface DebtDao {
 
     @Transaction
+    @Query("SELECT * FROM debts ORDER BY id")
+    suspend fun getAllWithDetails(): List<DebtWithDetails>
+
+
+
+    @Transaction
     @Query("SELECT * FROM debts ORDER BY createdAt DESC, id DESC")
     fun observeAllWithDetails(): Flow<List<DebtWithDetails>>
 

@@ -43,7 +43,9 @@ class PersonDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val personRepository: PersonRepository,
     debtRepository: DebtRepository,
+    preferencesRepository: uz.neopulsar.qarzbook.data.prefs.PreferencesRepository,
     private val clock: Clock,
+    dates: uz.neopulsar.qarzbook.core.time.DateProvider,
 ) : ViewModel() {
 
     private val personId: Long = savedStateHandle.get<Long>(Destinations.ARG_PERSON_ID) ?: 0L
@@ -54,13 +56,14 @@ class PersonDetailViewModel @Inject constructor(
         personRepository.observePerson(personId),
         debtRepository.observeDebts(),
         transient,
-    ) { person, debts, local ->
-        val today = LocalDate.now(clock)
+        dates.today,
+        preferencesRepository.preferences,
+    ) { person, debts, local, today, preferences ->
         val personDebts = debts.filter { it.personId == personId }
         val items = personDebts.toItems(
             people = mapOf(personId to (person ?: Person(id = personId, name = ""))),
             today = today,
-            dueSoonDays = 3,
+            dueSoonDays = preferences.dueSoonDays,
         )
 
         PersonDetailUiState(
@@ -108,7 +111,7 @@ class PersonDetailViewModel @Inject constructor(
             } catch (error: PersonHasDebts) {
                 transient.value = transient.value.copy(
                     showDeleteDialog = false,
-                    generalError = UiText.Resource(R.string.error_person_has_debts, listOf(error.debtCount)),
+                    generalError = UiText.Quantity(R.plurals.error_person_has_debts, error.debtCount),
                 )
             } catch (error: InvalidDebtOperation) {
                 transient.value = transient.value.copy(

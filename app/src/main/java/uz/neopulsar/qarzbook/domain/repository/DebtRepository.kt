@@ -43,6 +43,8 @@ interface DebtRepository {
         note: String?,
     ): Long
 
+    suspend fun updateRepayment(repaymentId: Long, amountMinor: Long, paidOn: LocalDate, note: String?)
+
     suspend fun deleteRepayment(repaymentId: Long)
 
     /**

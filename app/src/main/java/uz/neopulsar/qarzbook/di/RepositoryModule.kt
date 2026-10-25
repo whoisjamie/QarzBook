@@ -29,7 +29,11 @@ object AppModule {
      */
     @Provides
     @Singleton
-    fun provideClock(): Clock = Clock.systemDefaultZone()
+    fun provideClock(): Clock = object : Clock() {
+        override fun getZone(): java.time.ZoneId = java.time.ZoneId.systemDefault()
+        override fun withZone(zone: java.time.ZoneId): Clock = Clock.system(zone)
+        override fun instant(): java.time.Instant = java.time.Instant.now()
+    }
 
     /**
      * WorkManager is initialized by the application (see [uz.neopulsar.qarzbook.QarzBookApplication]),

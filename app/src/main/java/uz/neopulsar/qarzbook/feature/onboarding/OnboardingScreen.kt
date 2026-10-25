@@ -69,13 +69,14 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val selectedLocale by viewModel.selectedLocale.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { OnboardingPage.entries.size })
     val currentPage = pagerState.currentPage
     val isLastPage = currentPage == OnboardingPage.entries.lastIndex
 
-    Scaffold(modifier = modifier) { innerPadding ->
+    Scaffold(modifier = modifier, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -130,7 +131,9 @@ fun OnboardingScreen(
                     )
 
                     OnboardingPage.SETUP -> SetupPage(
-                        selectedLocale = selectedLocale,
+                        selectedLocale = selectedLocale ?: preferences.localeTag,
+                        selectedCurrency = preferences.defaultCurrency,
+                        selectedTheme = preferences.themeMode,
                         onSelectLocale = viewModel::selectLocale,
                         onSelectCurrency = viewModel::selectCurrency,
                         onSelectTheme = viewModel::selectTheme,
@@ -211,7 +214,8 @@ private fun OnboardingPageContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 32.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -249,6 +253,8 @@ private fun OnboardingPageContent(
 @Composable
 private fun SetupPage(
     selectedLocale: String?,
+    selectedCurrency: Currency,
+    selectedTheme: ThemeMode,
     onSelectLocale: (String) -> Unit,
     onSelectCurrency: (Currency) -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
@@ -280,8 +286,9 @@ private fun SetupPage(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 8.dp),
         ) {
+            FilterChip(selected = selectedLocale == null || selectedLocale == "system", onClick = { onSelectLocale("system") }, label = { Text(stringResource(R.string.language_system)) })
             FilterChip(
-                selected = selectedLocale == null || selectedLocale == "en",
+                selected = selectedLocale == "en",
                 onClick = { onSelectLocale("en") },
                 label = { Text(text = stringResource(R.string.language_english)) },
             )
@@ -304,7 +311,7 @@ private fun SetupPage(
         ) {
             Currency.supported.forEach { currency ->
                 FilterChip(
-                    selected = false,
+                    selected = selectedCurrency == currency,
                     onClick = { onSelectCurrency(currency) },
                     label = { Text(text = "${currency.code} · ${currencyLabel(currency)}") },
                 )
@@ -319,7 +326,7 @@ private fun SetupPage(
         SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(top = 8.dp)) {
             ThemeMode.entries.forEachIndexed { index, mode ->
                 SegmentedButton(
-                    selected = false,
+                    selected = selectedTheme == mode,
                     onClick = { onSelectTheme(mode) },
                     shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
                 ) {

@@ -6,6 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import uz.neopulsar.qarzbook.data.prefs.UserPreferences
 import kotlinx.coroutines.launch
 import uz.neopulsar.qarzbook.data.prefs.PreferencesRepository
 import uz.neopulsar.qarzbook.domain.model.Currency
@@ -16,6 +19,8 @@ import javax.inject.Inject
 class OnboardingViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
+
+    val preferences = preferencesRepository.preferences.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserPreferences())
 
     /**
      * Language chosen during the onboarding.

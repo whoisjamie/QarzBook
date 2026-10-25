@@ -34,6 +34,7 @@ enum class TimeHorizon {
 data class MonthPoint(
     val month: YearMonth,
     val amountMinor: Long,
+    val paidMinor: Long = 0L,
 )
 
 /** A person the user has the most money outstanding with. */
@@ -45,6 +46,8 @@ data class TopContact(
 
 /** An upcoming debt due within the horizon. */
 data class UpcomingDebt(
+    val id: Long,
+    val direction: DebtDirection,
     val personName: String,
     val amountMinor: Long,
     val currency: Currency,
@@ -70,6 +73,7 @@ class InsightsViewModel @Inject constructor(
     personRepository: PersonRepository,
     preferencesRepository: PreferencesRepository,
     private val clock: Clock,
+    dates: uz.neopulsar.qarzbook.core.time.DateProvider,
 ) : ViewModel() {
 
     private val selectedCurrency = MutableStateFlow<Currency?>(null)
@@ -87,18 +91,18 @@ class InsightsViewModel @Inject constructor(
         base,
         selectedCurrency,
         timeHorizon,
-    ) { (debts, people, preferences), selected, horizon ->
-        val today = LocalDate.now(clock)
+        dates.today,
+    ) { (debts, people, preferences), selected, horizon, today ->
         val summaries = DebtCalculator.summarise(debts, today)
         val currency = selected ?: preferences.defaultCurrency
         val available = Currency.supported.filter { candidate ->
-            summaries.any { it.currency == candidate } || candidate == preferences.defaultCurrency
+            summaries.any { it.currency == candidate } || candidate == preferences.defaultCurrency || candidate == currency
         }
 
         val summary = summaries.firstOrNull { it.currency == currency }
         val monthly = buildMonthlySeries(debts, currency, today, horizon)
         val topContacts = buildTopContacts(debts, people, currency)
-        val upcoming = buildUpcomingHorizon(debts, people, today, horizon)
+        val upcoming = buildUpcomingHorizon(debts.filter { it.currency == currency }, people, today, horizon)
 
         InsightsUiState(
             isLoading = false,
@@ -109,7 +113,7 @@ class InsightsViewModel @Inject constructor(
             topContacts = topContacts,
             upcoming = upcoming,
             timeHorizon = horizon,
-            hasData = debts.isNotEmpty(),
+            hasData = debts.any { it.currency == currency },
         )
     }.stateIn(
         scope = viewModelScope,
@@ -134,28 +138,7 @@ class InsightsViewModel @Inject constructor(
         today: LocalDate,
         horizon: TimeHorizon,
     ): List<MonthPoint> {
-        val current = YearMonth.from(today)
-        val monthsShown = when (horizon) {
-            TimeHorizon.DAYS_7 -> 1
-            TimeHorizon.DAYS_30 -> 1
-            TimeHorizon.MONTHS_6 -> 6
-            TimeHorizon.YEAR_1 -> 12
-        }
-        val months = (monthsShown - 1 downTo 0).map { current.minusMonths(it.toLong()) }
-        val sums = HashMap<YearMonth, Long>()
-        for (month in months) {
-            sums[month] = 0L
-        }
-        for (debt in debts) {
-            if (debt.currency != currency) continue
-            for (repayment in debt.repayments) {
-                val month = YearMonth.from(repayment.paidOn)
-                if (sums.containsKey(month)) {
-                    sums[month] = (sums[month] ?: 0L) + repayment.amountMinor
-                }
-            }
-        }
-        return months.map { month -> MonthPoint(month, sums[month] ?: 0L) }
+        return repaymentSeries(debts, currency, today, horizon)
     }
 
     /**
@@ -205,8 +188,10 @@ class InsightsViewModel @Inject constructor(
             .filter { DebtCalculator.outstandingMinor(it) > 0L }
             .map { debt ->
                 val person = people.find { it.id == debt.personId }
-                val personName = if (person != null) person.name else "Unknown"
+                val personName = if (person != null) person.name else ""
                 UpcomingDebt(
+                    id = debt.id,
+                    direction = debt.direction,
                     personName = personName,
                     amountMinor = DebtCalculator.outstandingMinor(debt),
                     currency = debt.currency,
@@ -220,4 +205,29 @@ class InsightsViewModel @Inject constructor(
     private companion object {
         const val TOP_CONTACTS_SHOWN = 5
     }
+}
+
+/** The visible window filters actual payment dates, including month boundaries and excluding future entries. */
+internal fun repaymentSeries(
+    debts: List<uz.neopulsar.qarzbook.domain.model.Debt>, currency: Currency,
+    today: LocalDate, horizon: TimeHorizon,
+): List<MonthPoint> {
+    val start = when (horizon) {
+        TimeHorizon.DAYS_7 -> today.minusDays(6)
+        TimeHorizon.DAYS_30 -> today.minusDays(29)
+        TimeHorizon.MONTHS_6 -> YearMonth.from(today).minusMonths(5).atDay(1)
+        TimeHorizon.YEAR_1 -> YearMonth.from(today).minusMonths(11).atDay(1)
+    }
+    val received = linkedMapOf<YearMonth, Long>()
+    val paid = linkedMapOf<YearMonth, Long>()
+    var month = YearMonth.from(start)
+    while (month <= YearMonth.from(today)) { received[month] = 0L; paid[month] = 0L; month = month.plusMonths(1) }
+    debts.filter { it.currency == currency }.forEach { debt ->
+        debt.repayments.filter { it.paidOn >= start && it.paidOn <= today }.forEach { payment ->
+            val target = if (debt.direction == DebtDirection.LENT) received else paid
+            val key = YearMonth.from(payment.paidOn)
+            target[key] = Math.addExact(target.getValue(key), payment.amountMinor)
+        }
+    }
+    return received.map { (key, value) -> MonthPoint(key, value, paid.getValue(key)) }
 }

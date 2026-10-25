@@ -16,7 +16,9 @@ object LocaleContextWrapper {
 
     fun wrap(context: Context): Context {
         val tag = LocaleCache(context).localeTag
-        val locale = Locale.forLanguageTag(tag)
+        val locale = if (tag == uz.neopulsar.qarzbook.data.prefs.UserPreferences.SYSTEM_LOCALE) {
+            android.content.res.Resources.getSystem().configuration.locales[0]
+        } else Locale.forLanguageTag(tag)
         if (locale.language.isNotEmpty()) {
             Locale.setDefault(locale)
         }

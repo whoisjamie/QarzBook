@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="qarzbook_background">#101714</color>
-    <color name="qarzbook_surface">#19231E</color>
-    <color name="qarzbook_on_background">#F8FAF9</color>
+    <color name="qarzbook_background">#141118</color>
+    <color name="qarzbook_surface">#201A27</color>
+    <color name="qarzbook_on_background">#F3E8FF</color>
 </resources>

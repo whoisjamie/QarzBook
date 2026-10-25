@@ -1,6 +1,10 @@
 package uz.neopulsar.qarzbook.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +58,7 @@ fun QarzBookCard(
             onClick = onClick,
             modifier = modifier,
             shape = shape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
             colors = colors,
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
@@ -63,6 +68,7 @@ fun QarzBookCard(
         Card(
             modifier = modifier,
             shape = shape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
             colors = colors,
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
@@ -85,6 +91,7 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
+            modifier = Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -246,8 +253,6 @@ fun AmountText(
         text = text,
         style = style,
         color = color,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
 }
@@ -362,11 +367,14 @@ fun LabeledValue(
     ) {
         Text(
             text = label,
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
             style = MaterialTheme.typography.bodyLarge,
             color = valueColor,
         )

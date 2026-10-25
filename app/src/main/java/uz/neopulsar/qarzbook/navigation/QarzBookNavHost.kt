@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import uz.neopulsar.qarzbook.feature.activity.ActivityScreen
+import uz.neopulsar.qarzbook.feature.upcoming.UpcomingScreen
 import uz.neopulsar.qarzbook.feature.debts.AddEditDebtScreen
 import uz.neopulsar.qarzbook.feature.debts.DebtDetailScreen
 import uz.neopulsar.qarzbook.feature.debts.DebtsScreen
@@ -18,6 +19,7 @@ import uz.neopulsar.qarzbook.feature.people.AddEditPersonScreen
 import uz.neopulsar.qarzbook.feature.people.PeopleScreen
 import uz.neopulsar.qarzbook.feature.people.PersonDetailScreen
 import uz.neopulsar.qarzbook.feature.settings.SettingsScreen
+import uz.neopulsar.qarzbook.feature.settings.SettingsSection
 import uz.neopulsar.qarzbook.feature.start.StartScreen
 
 @Composable
@@ -52,11 +54,12 @@ fun QarzBookNavHost(
 
         composable(Destinations.HOME) {
             HomeScreen(
-                onAddDebt = { navController.navigate(Destinations.debtForm()) },
+                onAddDebt = { direction -> navController.navigate(Destinations.debtForm(direction = direction)) },
                 onOpenDebt = { debtId -> navController.navigate(Destinations.debtDetail(debtId)) },
                 onOpenSettings = { navController.navigate(Destinations.SETTINGS) },
                 onViewAllDebts = { navController.navigate(Destinations.DEBTS) },
-                onOpenPeople = { navController.navigate(Destinations.PEOPLE) },
+                onOpenUpcoming = { navController.navigate(Destinations.UPCOMING) },
+                onOpenActivity = { navController.navigate(Destinations.ACTIVITY) },
             )
         }
 
@@ -79,7 +82,14 @@ fun QarzBookNavHost(
         composable(Destinations.INSIGHTS) {
             InsightsScreen(
                 onOpenActivity = { navController.navigate(Destinations.ACTIVITY) },
+                onOpenUpcoming = { navController.navigate(Destinations.UPCOMING) },
+                onOpenDebt = { navController.navigate(Destinations.debtDetail(it)) },
+                onOpenPerson = { navController.navigate(Destinations.personDetail(it)) },
             )
+        }
+
+        composable(Destinations.UPCOMING) {
+            UpcomingScreen(onBack = { navController.popBackStack() }, onOpenDebt = { navController.navigate(Destinations.debtDetail(it)) })
         }
 
         composable(Destinations.ACTIVITY) {
@@ -87,7 +97,12 @@ fun QarzBookNavHost(
         }
 
         composable(Destinations.SETTINGS) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(onBack = { navController.popBackStack() }, onOpenSection = { navController.navigate("settings/${it.name}") })
+        }
+
+        composable("settings/{section}") { entry ->
+            val section = SettingsSection.entries.firstOrNull { it.name == entry.arguments?.getString("section") }
+            SettingsScreen(onBack = { navController.popBackStack() }, onOpenSection = {}, section = section)
         }
 
         composable(
@@ -111,12 +126,17 @@ fun QarzBookNavHost(
                     type = NavType.LongType
                     defaultValue = -1L
                 },
+                navArgument(Destinations.ARG_DIRECTION) { type = NavType.StringType; defaultValue = "LENT" },
+                navArgument(Destinations.ARG_PERSON_ID) { type = NavType.LongType; defaultValue = -1L },
             ),
         ) { entry ->
             val rawId = entry.arguments?.getLong(Destinations.ARG_DEBT_ID) ?: -1L
             AddEditDebtScreen(
                 onBack = { navController.popBackStack() },
-                onSaved = { navController.popBackStack() },
+                onSaved = { id ->
+                    navController.popBackStack()
+                    if (rawId <= 0L) navController.navigate(Destinations.debtDetail(id))
+                },
             )
         }
 
@@ -131,6 +151,7 @@ fun QarzBookNavHost(
                 personId = personId,
                 onBack = { navController.popBackStack() },
                 onEdit = { id -> navController.navigate(Destinations.personForm(id)) },
+                onAddDebt = { navController.navigate(Destinations.debtForm(personId = personId)) },
                 onOpenDebt = { debtId -> navController.navigate(Destinations.debtDetail(debtId)) },
             )
         }

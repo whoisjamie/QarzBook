@@ -36,14 +36,14 @@ data class AddEditPersonUiState(
 
 @HiltViewModel
 class AddEditPersonViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val personRepository: PersonRepository,
 ) : ViewModel() {
 
     private val personId: Long? = savedStateHandle.get<Long>(Destinations.ARG_PERSON_ID)
         ?.takeIf { it > 0L }
 
-    private val _state = MutableStateFlow(AddEditPersonUiState(isEditing = personId != null))
+    private val _state = MutableStateFlow(AddEditPersonUiState(isEditing = personId != null, name = savedStateHandle["draft_name"] ?: "", phone = savedStateHandle["draft_phone"] ?: "", note = savedStateHandle["draft_note"] ?: ""))
     val state: StateFlow<AddEditPersonUiState> = _state.asStateFlow()
 
     init {
@@ -56,9 +56,9 @@ class AddEditPersonViewModel @Inject constructor(
                     current.copy(
                         isLoading = false,
                         isEditing = true,
-                        name = person.name,
-                        phone = person.phone.orEmpty(),
-                        note = person.note.orEmpty(),
+                        name = if (savedStateHandle.contains("draft_name")) current.name else person.name,
+                        phone = if (savedStateHandle.contains("draft_phone")) current.phone else person.phone.orEmpty(),
+                        note = if (savedStateHandle.contains("draft_note")) current.note else person.note.orEmpty(),
                     )
                 }
             }
@@ -66,14 +66,17 @@ class AddEditPersonViewModel @Inject constructor(
     }
 
     fun setName(value: String) {
+        savedStateHandle["draft_name"] = value
         _state.update { it.copy(name = value, nameError = null) }
     }
 
     fun setPhone(value: String) {
+        savedStateHandle["draft_phone"] = value
         _state.update { it.copy(phone = value) }
     }
 
     fun setNote(value: String) {
+        savedStateHandle["draft_note"] = value
         _state.update { it.copy(note = value) }
     }
 
@@ -88,7 +91,7 @@ class AddEditPersonViewModel @Inject constructor(
     fun delete() {
         val id = personId ?: return
         val current = _state.value
-        if (current.isSaving) return
+        if (current.isSaving || current.isLoading) return
 
         _state.update { it.copy(isSaving = true, generalError = null) }
         viewModelScope.launch {
@@ -99,9 +102,9 @@ class AddEditPersonViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         isSaving = false,
-                        generalError = UiText.Resource(
-                            R.string.error_person_has_debts,
-                            listOf(error.debtCount),
+                        generalError = UiText.Quantity(
+                            R.plurals.error_person_has_debts,
+                            error.debtCount,
                         ),
                     )
                 }
@@ -125,7 +128,7 @@ class AddEditPersonViewModel @Inject constructor(
 
     fun save() {
         val current = _state.value
-        if (current.isSaving) return
+        if (current.isSaving || current.isLoading) return
 
         val name = current.name.trim()
         if (name.isEmpty()) {
@@ -142,6 +145,7 @@ class AddEditPersonViewModel @Inject constructor(
                 } else {
                     null
                 }
+                if (current.isEditing && existing == null) throw RecordNotFound("Person missing")
                 personRepository.upsertPerson(
                     Person(
                         id = existing?.id ?: 0L,

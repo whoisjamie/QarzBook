@@ -1,6 +1,7 @@
 package uz.neopulsar.qarzbook.data.export
 
 import uz.neopulsar.qarzbook.domain.debt.DebtValidator
+import uz.neopulsar.qarzbook.domain.debt.LedgerCapacity
 
 /**
  * Checks a backup before it is written into the database.
@@ -39,6 +40,9 @@ object LedgerBackupValidator {
                 problems += "Payment ${index + 1} belongs to an unknown debt"
                 return@forEachIndexed
             }
+            if (repayment.paidOn < backup.debts[repayment.debtIndex].createdOn) {
+                problems += "Payment ${index + 1}: date precedes the debt"
+            }
             if (repayment.amountMinor <= 0L) {
                 problems += "Payment ${index + 1}: the amount must be positive"
             }
@@ -56,6 +60,17 @@ object LedgerBackupValidator {
             }
         }
 
+        if (!LedgerCapacity.fits(backup.debts.map { it.currency to it.principalMinor })) problems += "Currency total overflow"
+        listOf(backup.people.map { it.id }, backup.debts.map { it.id }, backup.repayments.map { it.id }, backup.activity.map { it.id }).forEach { ids ->
+            if (ids.any { it < 0L || it == Long.MAX_VALUE }) problems += "Invalid record ID"
+            val explicit = ids.filter { it > 0L }
+            if (explicit.distinct().size != explicit.size) problems += "Duplicate record IDs"
+        }
+        backup.activity.forEach {
+            if (it.direction != null && uz.neopulsar.qarzbook.domain.model.DebtDirection.entries.none { direction -> direction.name == it.direction }) problems += "Unknown event direction"
+            if (it.currencyCode != null && uz.neopulsar.qarzbook.domain.model.Currency.fromCode(it.currencyCode) == null) problems += "Unknown event currency"
+            if (it.amountMinor != null && it.amountMinor < 0L) problems += "Invalid event amount"
+        }
         return problems
     }
 }

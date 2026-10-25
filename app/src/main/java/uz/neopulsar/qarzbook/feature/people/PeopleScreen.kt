@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,10 +52,12 @@ fun PeopleScreen(
     viewModel: PeopleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val extended = LocalQarzBookColors.current
+    val addPersonLabel = stringResource(R.string.people_add)
 
     Column(modifier = modifier.fillMaxSize()) {
-        QarzBookHeader(title = stringResource(R.string.people_title))
+        QarzBookHeader(title = stringResource(R.string.people_title), subtitle = stringResource(R.string.people_subtitle))
 
         OutlinedTextField(
             value = state.query,
@@ -64,6 +68,9 @@ fun PeopleScreen(
             placeholder = { Text(text = stringResource(R.string.people_search_hint)) },
             leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
             singleLine = true,
+            shape = MaterialTheme.shapes.large,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus() }),
         )
 
         // Filter pills (Stitch design: All / Debtors / Creditors)
@@ -94,6 +101,7 @@ fun PeopleScreen(
 
         Box(modifier = Modifier.fillMaxSize()) {
             when {
+                state.isLoading -> uz.neopulsar.qarzbook.ui.components.LoadingState()
                 !state.hasAnyPerson -> EmptyState(
                     title = stringResource(R.string.people_empty_title),
                     body = stringResource(R.string.people_empty_body),
@@ -128,6 +136,7 @@ fun PeopleScreen(
             ExtendedFloatingActionButton(
                 onClick = onAddPerson,
                 modifier = Modifier
+                    .semantics { contentDescription = addPersonLabel }
                     .align(Alignment.BottomEnd)
                     .padding(20.dp),
                 icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
@@ -163,6 +172,10 @@ private fun PersonCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                item.person.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                    Text(phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(androidx.compose.ui.res.pluralStringResource(R.plurals.plurals_debt_count, item.debtCount, item.debtCount), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val balance = item.primaryBalance
                 Text(
                     text = if (balance == null) {
@@ -177,8 +190,6 @@ private fun PersonCard(
                         balance.netMinor < 0L -> extended.negative
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (item.balances.size > 1) {
                     val extra = StringBuilder()

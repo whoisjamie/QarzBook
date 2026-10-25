@@ -62,7 +62,7 @@ class DataStorePreferencesRepository @Inject constructor(
     }
 
     private fun Preferences.toUserPreferences(): UserPreferences = UserPreferences(
-        localeTag = this[Keys.LOCALE] ?: UserPreferences.DEFAULT_LOCALE,
+        localeTag = this[Keys.LOCALE] ?: UserPreferences.SYSTEM_LOCALE,
         themeMode = this[Keys.THEME]?.let { name ->
             ThemeMode.entries.firstOrNull { it.name == name }
         } ?: ThemeMode.SYSTEM,

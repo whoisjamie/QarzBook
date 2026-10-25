@@ -19,6 +19,8 @@ sealed interface UiText {
 
     data class Resource(@param:StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
 
+    data class Quantity(@param:androidx.annotation.PluralsRes val id: Int, val count: Int) : UiText
+
     data class Dynamic(val value: String) : UiText
 }
 
@@ -26,6 +28,7 @@ sealed interface UiText {
 fun UiText.asString(): String = when (this) {
     is UiText.Resource -> stringResource(id, *args.toTypedArray())
     is UiText.Dynamic -> value
+    is UiText.Quantity -> androidx.compose.ui.res.pluralStringResource(id, count, count)
 }
 
 /** Maps a validation error to a localized message. */
@@ -41,6 +44,8 @@ fun DebtValidationError.toUiText(currency: Currency): UiText = when (this) {
 
     DebtValidationError.CURRENCY_CHANGE_NOT_ALLOWED ->
         UiText.Resource(R.string.error_currency_change)
+
+    DebtValidationError.PAYMENT_DATE_INVALID -> UiText.Resource(R.string.error_payment_date)
 
     DebtValidationError.DUE_DATE_BEFORE_CREATION ->
         UiText.Resource(R.string.error_due_before_creation)
@@ -62,7 +67,7 @@ fun LedgerError.toUiText(currency: Currency = Currency.default): UiText = when (
     LedgerError.NotFound -> UiText.Resource(R.string.error_not_found)
     is LedgerError.Validation -> error.toUiText(currency)
     is LedgerError.PersonHasDebts ->
-        UiText.Resource(R.string.error_person_has_debts, listOf(debtCount))
+        UiText.Quantity(R.plurals.error_person_has_debts, debtCount)
 
     is LedgerError.Storage -> UiText.Resource(R.string.error_generic)
 }

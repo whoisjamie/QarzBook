@@ -12,6 +12,7 @@ enum class DebtValidationError {
     PRINCIPAL_BELOW_REPAID_TOTAL,
     CURRENCY_CHANGE_NOT_ALLOWED,
     DUE_DATE_BEFORE_CREATION,
+    PAYMENT_DATE_INVALID,
 }
 
 /**
@@ -39,6 +40,9 @@ object DebtValidator {
         } else {
             null
         }
+
+    fun validatePaymentDate(createdOn: java.time.LocalDate, paidOn: java.time.LocalDate, today: java.time.LocalDate): DebtValidationError? =
+        if (paidOn < createdOn || paidOn > today) DebtValidationError.PAYMENT_DATE_INVALID else null
 
     /**
      * A repayment may never exceed the outstanding balance of the debt.

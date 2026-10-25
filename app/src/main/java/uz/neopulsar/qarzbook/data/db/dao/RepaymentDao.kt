@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import uz.neopulsar.qarzbook.data.db.entity.RepaymentEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -21,6 +22,9 @@ interface RepaymentDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(repayment: RepaymentEntity): Long
+
+    @Update
+    suspend fun update(repayment: RepaymentEntity)
 
     /** Removes every payment. Only used by the backup restore. */
     @Query("DELETE FROM repayments")

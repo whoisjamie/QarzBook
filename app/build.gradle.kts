@@ -21,6 +21,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Both supported languages must remain available without a network download.
+    bundle { language { enableSplit = false } }
+
     buildTypes {
         release {
             optimization {

@@ -13,6 +13,19 @@ import uz.neopulsar.qarzbook.domain.model.Currency
 class MoneyParserTest {
 
     @Test
+    fun `rejects malformed grouping without silently changing the amount`() {
+        listOf("1,2.34", "1.2.000", "12,34,567", "-500").forEach { input ->
+            assertEquals(MoneyParseResult.Failure(MoneyParseError.NOT_A_NUMBER), MoneyParser.parse(input, Currency.USD))
+        }
+    }
+
+    @Test
+    fun `parses valid mixed separators exactly`() {
+        assertEquals(MoneyParseResult.Success(123456L), MoneyParser.parse("1,234.56", Currency.USD))
+        assertEquals(MoneyParseResult.Success(123456L), MoneyParser.parse("1.234,56", Currency.EUR))
+    }
+
+    @Test
     fun `parses plain integer amounts`() {
         assertEquals(
             MoneyParseResult.Success(1_000L),

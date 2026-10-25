@@ -1,6 +1,13 @@
 package uz.neopulsar.qarzbook.ui
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -44,7 +51,7 @@ fun QarzBookApp(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (currentTab != null) {
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                         BottomTab.entries.forEach { tab ->
                             NavigationBarItem(
                                 selected = currentTab == tab,
@@ -70,10 +77,9 @@ fun QarzBookApp(
                 }
             },
         ) { innerPadding ->
-            QarzBookNavHost(
-                navController = navController,
-                modifier = Modifier.padding(innerPadding),
-            )
+            Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding), contentAlignment = Alignment.TopCenter) {
+                QarzBookNavHost(navController = navController, modifier = Modifier.widthIn(max = 720.dp).fillMaxSize())
+            }
         }
     }
 }

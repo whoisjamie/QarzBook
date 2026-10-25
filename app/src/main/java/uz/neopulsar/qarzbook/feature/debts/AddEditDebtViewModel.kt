@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import uz.neopulsar.qarzbook.R
@@ -46,6 +47,7 @@ data class AddEditDebtUiState(
     val personError: UiText? = null,
     val generalError: UiText? = null,
     val saved: Boolean = false,
+    val savedDebtId: Long? = null,
     val currencyLocked: Boolean = false,
 ) {
     val selectedPerson: Person? get() = people.firstOrNull { it.id == personId }
@@ -53,7 +55,7 @@ data class AddEditDebtUiState(
 
 @HiltViewModel
 class AddEditDebtViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val debtRepository: DebtRepository,
     private val personRepository: PersonRepository,
     private val preferencesRepository: PreferencesRepository,
@@ -63,7 +65,16 @@ class AddEditDebtViewModel @Inject constructor(
     private val debtId: Long? = savedStateHandle.get<Long>(Destinations.ARG_DEBT_ID)
         ?.takeIf { it > 0L }
 
-    private val _state = MutableStateFlow(AddEditDebtUiState(isEditing = debtId != null))
+    private val _state = MutableStateFlow(AddEditDebtUiState(
+        isEditing = debtId != null,
+        direction = runCatching { DebtDirection.valueOf(savedStateHandle.get<String>("draft_direction") ?: savedStateHandle.get<String>(Destinations.ARG_DIRECTION) ?: "LENT") }.getOrDefault(DebtDirection.LENT),
+        amountInput = savedStateHandle["draft_amount"] ?: "",
+        personId = savedStateHandle.get<Long>("draft_person") ?: savedStateHandle.get<Long>(Destinations.ARG_PERSON_ID)?.takeIf { it > 0 },
+        currency = savedStateHandle.get<String>("draft_currency")?.let(Currency::fromCode) ?: Currency.default,
+        note = savedStateHandle["draft_note"] ?: "",
+        dueOn = savedStateHandle.get<Long>("draft_due")?.let(LocalDate::ofEpochDay),
+        createdOn = savedStateHandle.get<Long>("draft_created")?.let(LocalDate::ofEpochDay),
+    ))
     val state: StateFlow<AddEditDebtUiState> = _state.asStateFlow()
 
     private var loadedDebt: Debt? = null
@@ -74,20 +85,16 @@ class AddEditDebtViewModel @Inject constructor(
                 _state.update { current ->
                     current.copy(
                         people = list,
-                        personId = current.personId ?: list.firstOrNull()?.id,
+                        personId = current.personId,
                     )
                 }
             }
         }
         viewModelScope.launch {
-            preferencesRepository.preferences
-                .map { it.defaultCurrency }
-                .distinctUntilChanged()
-                .collect { currency ->
-                    if (debtId == null) {
-                        _state.update { current -> current.copy(currency = currency) }
-                    }
-                }
+            val currency = preferencesRepository.preferences.first().defaultCurrency
+            if (debtId == null && !savedStateHandle.contains("draft_currency")) {
+                _state.update { it.copy(currency = currency) }
+            }
         }
         loadDebt()
     }
@@ -98,17 +105,18 @@ class AddEditDebtViewModel @Inject constructor(
             loadedDebt = debt
             _state.update { current ->
                 if (debt == null) {
-                    current.copy(isLoading = false)
+                    current.copy(isLoading = false, createdOn = current.createdOn ?: LocalDate.now(clock),
+                        generalError = if (debtId != null) UiText.Resource(R.string.error_not_found) else null)
                 } else {
                     current.copy(
                         isLoading = false,
                         isEditing = true,
-                        direction = debt.direction,
-                        currency = debt.currency,
-                        amountInput = MoneyParser.toMajorString(debt.principalMinor, debt.currency),
+                        direction = if (savedStateHandle.contains("draft_direction")) current.direction else debt.direction,
+                        currency = if (savedStateHandle.contains("draft_currency") && debt.repayments.isEmpty()) current.currency else debt.currency,
+                        amountInput = if (savedStateHandle.contains("draft_amount")) current.amountInput else MoneyParser.toMajorString(debt.principalMinor, debt.currency),
                         personId = debt.personId,
-                        dueOn = debt.dueOn,
-                        note = debt.note.orEmpty(),
+                        dueOn = if (savedStateHandle.contains("draft_due_set")) current.dueOn else debt.dueOn,
+                        note = if (savedStateHandle.contains("draft_note")) current.note else debt.note.orEmpty(),
                         createdOn = debt.createdOn,
                         currencyLocked = debt.repayments.isNotEmpty(),
                     )
@@ -118,28 +126,40 @@ class AddEditDebtViewModel @Inject constructor(
     }
 
     fun setDirection(direction: DebtDirection) {
+        savedStateHandle["draft_direction"] = direction.name
         _state.update { it.copy(direction = direction, generalError = null) }
     }
 
     fun setCurrency(currency: Currency) {
         if (_state.value.currencyLocked) return
+        savedStateHandle["draft_currency"] = currency.code
         _state.update { it.copy(currency = currency, amountError = null) }
     }
 
     fun setAmount(value: String) {
+        savedStateHandle["draft_amount"] = value
         _state.update { it.copy(amountInput = value, amountError = null) }
     }
 
     fun selectPerson(person: Person) {
+        savedStateHandle["draft_person"] = person.id
         _state.update { it.copy(personId = person.id, personError = null) }
     }
 
     fun setDueDate(date: LocalDate?) {
+        savedStateHandle["draft_due_set"] = true; savedStateHandle["draft_due"] = date?.toEpochDay()
         _state.update { it.copy(dueOn = date) }
     }
 
     fun setNote(value: String) {
+        savedStateHandle["draft_note"] = value
         _state.update { it.copy(note = value) }
+    }
+
+    fun setCreatedDate(date: LocalDate?) {
+        if (debtId != null || date == null) return
+        savedStateHandle["draft_created"] = date.toEpochDay()
+        _state.update { it.copy(createdOn = date) }
     }
 
     fun clearGeneralError() {
@@ -168,7 +188,7 @@ class AddEditDebtViewModel @Inject constructor(
 
     fun save() {
         val current = _state.value
-        if (current.isSaving) return
+        if (current.isSaving || current.isLoading || (debtId != null && loadedDebt == null)) return
 
         val parsed = MoneyParser.parse(current.amountInput, current.currency)
         val amountMinor = when (parsed) {
@@ -190,7 +210,7 @@ class AddEditDebtViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val today = LocalDate.now(clock)
-                if (current.isEditing && debtId != null) {
+                val savedId = if (current.isEditing && debtId != null) {
                     debtRepository.updateDebt(
                         debtId = debtId,
                         direction = current.direction,
@@ -199,6 +219,7 @@ class AddEditDebtViewModel @Inject constructor(
                         dueOn = current.dueOn,
                         note = current.note.trim().takeIf(String::isNotEmpty),
                     )
+                    debtId
                 } else {
                     debtRepository.createDebt(
                         personId = personId,
@@ -210,7 +231,7 @@ class AddEditDebtViewModel @Inject constructor(
                         note = current.note.trim().takeIf(String::isNotEmpty),
                     )
                 }
-                _state.update { it.copy(isSaving = false, saved = true) }
+                _state.update { it.copy(isSaving = false, saved = true, savedDebtId = savedId) }
             } catch (error: InvalidDebtOperation) {
                 _state.update {
                     it.copy(
